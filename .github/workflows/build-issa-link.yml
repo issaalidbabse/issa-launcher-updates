@@ -13,10 +13,10 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: xcode-27
+    runs-on: macos-latest
     steps:
       - name: Checkout mods
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Clone upstream Moonlight iOS
         run: git clone --recursive --depth 1 https://github.com/moonlight-stream/moonlight-ios.git moonlight
@@ -66,5 +66,7 @@ jobs:
       - name: Commit IPA back to branch
         run: |
           git config user.name "issa-link-builder"
-          git config user.email "actions@github.com
-        
+          git config user.email "actions@github.com"
+          git add IssaLink-unsigned.ipa
+          git commit -m "IssaLink unsigned IPA build [skip ci]"
+          git push origin HEAD:issa-link
