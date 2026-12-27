@@ -1,0 +1,72 @@
+name: Build IssaLink IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [issa-link]
+    paths:
+      - '.github/workflows/build-issa-link.yml'
+      - 'mods/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: xcode-27
+    steps:
+      - name: Checkout mods
+        uses: actions/checkout@v7
+
+      - name: Clone upstream Moonlight iOS
+        run: git clone --recursive --depth 1 https://github.com/moonlight-stream/moonlight-ios.git moonlight
+
+      - name: Apply IssaLink modifications
+        run: |
+          cp mods/Limelight/Input/OnScreenControls.m moonlight/Limelight/Input/OnScreenControls.m
+          cp mods/Limelight/Limelight-Info.plist moonlight/Limelight/Limelight-Info.plist
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = "[^"]*";/PRODUCT_BUNDLE_IDENTIFIER = "com.issa.issalink";/g' moonlight/Moonlight.xcodeproj/project.pbxproj
+          grep -c 'com.issa.issalink' moonlight/Moonlight.xcodeproj/project.pbxproj
+
+      - name: Download dependencies
+        working-directory: moonlight
+        run: python3 setup-deps.py
+
+      - name: Download iOS platform
+        run: xcodebuild -downloadPlatform iOS
+
+      - name: Build unsigned app for iPhone
+        working-directory: moonlight
+        run: |
+          xcodebuild -project Moonlight.xcodeproj \
+            -scheme Moonlight \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find moonlight/build/Build/Products -maxdepth 2 -name "*.app" | head -n 1)
+          echo "App: $APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r IssaLink-unsigned.ipa Payload
+          ls -lh IssaLink-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IssaLink-unsigned-ipa
+          path: IssaLink-unsigned.ipa
+
+      - name: Commit IPA back to branch
+        run: |
+          git config user.name "issa-link-builder"
+          git config user.email "actions@github.com"
+          git add IssaLink-unsigned.ipa
+          git commit -m "IssaLink unsigned IPA build [skip ci]"
+          git push origin HEAD:issa-link
