@@ -1,0 +1,49 @@
+workflows:
+  issa-link-ipa:
+    name: Build IssaLink IPA (unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: issa-link
+          include: true
+          source: true
+    scripts:
+      - name: Clone upstream Moonlight iOS
+        script: git clone --recursive --depth 1 https://github.com/moonlight-stream/moonlight-ios.git moonlight
+      - name: Apply IssaLink modifications
+        script: |
+          cp mods/Limelight/Input/OnScreenControls.m moonlight/Limelight/Input/OnScreenControls.m
+          cp mods/Limelight/Limelight-Info.plist moonlight/Limelight/Limelight-Info.plist
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = "[^"]*";/PRODUCT_BUNDLE_IDENTIFIER = "com.issa.issalink";/g' moonlight/Moonlight.xcodeproj/project.pbxproj
+          grep -c 'com.issa.issalink' moonlight/Moonlight.xcodeproj/project.pbxproj
+      - name: Download dependencies
+        script: |
+          cd moonlight
+          python3 setup-deps.py
+      - name: Build unsigned app for iPhone
+        script: |
+          cd moonlight
+          xcodebuild -project Moonlight.xcodeproj \
+            -scheme Moonlight \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+      - name: Package unsigned IPA
+        script: |
+          APP_PATH=$(find moonlight/build/Build/Products -maxdepth 2 -name "*.app" | head -n 1)
+          echo "App: $APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r IssaLink-unsigned.ipa Payload
+          ls -lh IssaLink-unsigned.ipa
+    artifacts:
+      - IssaLink-unsigned.ipa
