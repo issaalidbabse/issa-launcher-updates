@@ -19,6 +19,13 @@ workflows:
         script: |
           cp mods/Limelight/Input/OnScreenControls.m moonlight/Limelight/Input/OnScreenControls.m
           cp mods/Limelight/Limelight-Info.plist moonlight/Limelight/Limelight-Info.plist
+          cp mods/Limelight/ViewControllers/MainFrameViewController.m moonlight/Limelight/ViewControllers/MainFrameViewController.m
+          cp "mods/Launch Screen.xib" "moonlight/Launch Screen.xib"
+          for f in $(find mods/Limelight/Images.xcassets -name '*.png.b64'); do base64 -D -i "$f" -o "${f%.b64}"; done
+          cp -R mods/Limelight/Images.xcassets/AppIcon.appiconset/. moonlight/Limelight/Images.xcassets/AppIcon.appiconset/
+          cp -R mods/Limelight/Images.xcassets/IssaBackground.imageset moonlight/Limelight/Images.xcassets/
+          cp -R mods/Limelight/Images.xcassets/IssaLaunch.imageset moonlight/Limelight/Images.xcassets/
+          find moonlight/Limelight/Images.xcassets -name '*.b64' -delete
           sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = "[^"]*";/PRODUCT_BUNDLE_IDENTIFIER = "com.issa.issalink";/g' moonlight/Moonlight.xcodeproj/project.pbxproj
           grep -c 'com.issa.issalink' moonlight/Moonlight.xcodeproj/project.pbxproj
       - name: Download dependencies

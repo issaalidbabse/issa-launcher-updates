@@ -10,6 +10,7 @@
 #import "StreamView.h"
 #import "ControllerSupport.h"
 #import "Controller.h"
+#import <CoreMotion/CoreMotion.h>
 #include "Limelight.h"
 
 #define UPDATE_BUTTON(x, y) (buttonFlags = \
@@ -87,6 +88,13 @@
     CGPoint _wheelBaseCenter;
     NSMutableArray* _deadTouches;
     BOOL _swapABXY;
+    // IssaLink v2: car mode, gyro, sensitivity
+    CALayer* _toggleLayer; CALayer* _gasLayer; CALayer* _brakeLayer;
+    CALayer* _handLayer; CALayer* _shootLayer; CALayer* _gyroLayer;
+    UITouch* _gasTouch; UITouch* _brakeTouch; UITouch* _handTouch; UITouch* _shootTouch;
+    BOOL _carMode; BOOL _gyroOn;
+    CMMotionManager* _motion; NSTimer* _gyroTimer;
+    UIView* _issaPanel; UISlider* _gyroSlider; UISlider* _stickSlider;
 }
 
 static const float EDGE_WIDTH = .05;
@@ -161,6 +169,9 @@ static float L3_Y;
     _leftStick = [CALayer layer];
     _rightStick = [CALayer layer];
     _wheelLayer = [CALayer layer];
+    _toggleLayer = [CALayer layer]; _gasLayer = [CALayer layer]; _brakeLayer = [CALayer layer];
+    _handLayer = [CALayer layer]; _shootLayer = [CALayer layer]; _gyroLayer = [CALayer layer];
+    _carMode = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaCarMode"];
     
     return self;
 }
@@ -324,6 +335,7 @@ static float L3_Y;
     switch (_level) {
         case OnScreenControlsLevelOff:
             [_wheelLayer removeFromSuperlayer];
+            [self hideIssaControls];
             [self hideButtons];
             [self hideBumpers];
             [self hideTriggers];
@@ -379,7 +391,8 @@ static float L3_Y;
             [self hideSticks];
             [self drawStartSelect];
             [self drawButtons];
-            [self drawWheel];
+            if (_carMode || _issaEditMode) { [self drawWheel]; } else { [_wheelLayer removeFromSuperlayer]; }
+            [self drawIssaControls];
             break;
         case OnScreenControlsLevelFull:
             [self setupComplexControls];
@@ -390,7 +403,8 @@ static float L3_Y;
             [self drawBumpers];
             [self drawTriggers];
             [self drawSticks];
-            [self drawWheel];
+            if (_carMode || _issaEditMode) { [self drawWheel]; } else { [_wheelLayer removeFromSuperlayer]; }
+            [self drawIssaControls];
             [self hideL3R3]; // Full controls don't need these they have the sticks
             break;
         default:
@@ -411,7 +425,10 @@ static float L3_Y;
         @"L1": _l1Button, @"R1": _r1Button, @"L2": _l2Button, @"R2": _r2Button,
         @"L3": _l3Button, @"R3": _r3Button,
         @"Start": _startButton, @"Select": _selectButton,
-        @"Wheel": _wheelLayer
+        @"Wheel": _wheelLayer,
+        @"Toggle": _toggleLayer, @"Gas": _gasLayer, @"Brake": _brakeLayer,
+        @"Handbrake": _handLayer, @"Shoot": _shootLayer, @"Gyro": _gyroLayer,
+        @"LeftStick": _leftStickBackground, @"RightStick": _rightStickBackground
     };
 }
 
@@ -468,19 +485,42 @@ static float L3_Y;
         layer.borderColor = [UIColor cyanColor].CGColor;
         layer.cornerRadius = layer.bounds.size.width / 2;
     }
-    // Sticks get the bigger scale but stay in place.
-    // While the steering wheel is visible it replaces the left stick.
-    BOOL wheelVisible = _wheelLayer.superlayer != nil && !_wheelLayer.hidden;
-    for (CALayer* layer in @[_leftStickBackground, _rightStickBackground, _leftStick, _rightStick]) {
-        layer.transform = CATransform3DMakeScale(issaScale, issaScale, 1.0);
-        layer.opacity = 0.9;
+    // Sticks: user scale/offset/hide from layout editor (bg + inner together)
+    struct { CALayer* bg; CALayer* inner; NSString* name; } sticks[2] = {
+        {_leftStickBackground, _leftStick, @"LeftStick"},
+        {_rightStickBackground, _rightStick, @"RightStick"}};
+    for (int i = 0; i < 2; i++) {
+        NSDictionary* e = [self issaLayout][sticks[i].name];
+        CGFloat us = e ? [e[@"scale"] floatValue] : 1.0;
+        if (us < 0.5) us = 0.5; if (us > 2.5) us = 2.5;
+        CGFloat dx = e ? [e[@"dx"] floatValue] : 0;
+        CGFloat dy = e ? [e[@"dy"] floatValue] : 0;
+        BOOL hid = e && [e[@"hidden"] boolValue];
+        for (CALayer* layer in @[sticks[i].bg, sticks[i].inner]) {
+            // inner stick frame is moved by touches; only transform/opacity here,
+            // offset applied to bg position and via effective centers in touch math
+            layer.transform = CATransform3DMakeScale(issaScale * us, issaScale * us, 1.0);
+            layer.opacity = hid ? 0.25 : 0.9;
+            layer.hidden = hid && !_issaEditMode;
+            layer.borderWidth = _issaEditMode ? 2.0 : 0.0;
+            layer.borderColor = [UIColor cyanColor].CGColor;
+            layer.cornerRadius = layer.bounds.size.width / 2;
+        }
+        if (sticks[i].bg.superlayer != nil) {
+            CGPoint c = (i == 0) ? CGPointMake(LS_CENTER_X, LS_CENTER_Y)
+                                 : CGPointMake(RS_CENTER_X, RS_CENTER_Y);
+            sticks[i].bg.position = CGPointMake(c.x + dx, c.y + dy);
+            if ((i == 0 && _lsTouch == nil) || (i == 1 && _rsTouch == nil)) {
+                sticks[i].inner.position = CGPointMake(c.x + dx, c.y + dy);
+            }
+        }
     }
-    if (wheelVisible && !_issaEditMode) {
-        _leftStickBackground.hidden = YES;
-        _leftStick.hidden = YES;
-    } else {
-        _leftStickBackground.hidden = NO;
-        _leftStick.hidden = NO;
+    if (_carMode && !_issaEditMode) {
+        _leftStickBackground.hidden = YES; _leftStick.hidden = YES;
+    }
+    // Car-only controls visible in car mode (or edit mode for arranging)
+    for (CALayer* layer in @[_gasLayer, _brakeLayer, _handLayer, _shootLayer]) {
+        if (!_carMode && !_issaEditMode) layer.hidden = YES;
     }
 }
 
@@ -546,7 +586,7 @@ static float L3_Y;
 }
 
 - (void) issaUpdateWheelSteering {
-    const CGFloat maxAngle = 2.356; // 135 degrees each way
+    const CGFloat maxAngle = 2.007; // 115 degrees each way = 230 total
     CGFloat value = _wheelAngle / maxAngle;
     if (value > 1) value = 1;
     if (value < -1) value = -1;
@@ -554,10 +594,142 @@ static float L3_Y;
     [_controllerSupport updateFinished:_controller];
 }
 
+
+// ===== IssaLink v2 =====
+- (UIImage*) issaLabelImage:(NSString*)text w:(CGFloat)w h:(CGFloat)h color:(UIColor*)color {
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(w, h), NO, 0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    CGRect r = CGRectMake(2, 2, w - 4, h - 4);
+    CGContextSetFillColorWithColor(ctx, [UIColor colorWithRed:0.02 green:0.08 blue:0.22 alpha:0.82].CGColor);
+    CGContextSetStrokeColorWithColor(ctx, color.CGColor);
+    CGContextSetLineWidth(ctx, 3);
+    UIBezierPath* path = [UIBezierPath bezierPathWithRoundedRect:r cornerRadius:16];
+    [path fill]; [path stroke];
+    NSDictionary* attrs = @{NSFontAttributeName: [UIFont boldSystemFontOfSize:20],
+                            NSForegroundColorAttributeName: [UIColor whiteColor]};
+    CGSize ts = [text sizeWithAttributes:attrs];
+    [text drawAtPoint:CGPointMake((w - ts.width) / 2, (h - ts.height) / 2) withAttributes:attrs];
+    UIImage* img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+- (void) issaPlace:(CALayer*)layer img:(UIImage*)img cx:(CGFloat)cx cy:(CGFloat)cy {
+    layer.frame = CGRectMake(cx - img.size.width / 2, cy - img.size.height / 2,
+                             img.size.width, img.size.height);
+    layer.contents = (id)img.CGImage;
+    [_view.layer addSublayer:layer];
+}
+- (void) drawIssaControls {
+    CGFloat W = _controlArea.size.width, H = _controlArea.size.height;
+    CGFloat ox = _controlArea.origin.x, oy = _controlArea.origin.y;
+    UIColor* neon = [UIColor colorWithRed:0.15 green:0.6 blue:1.0 alpha:1.0];
+    [self issaPlace:_toggleLayer
+                img:[self issaLabelImage:(_carMode ? @"🚗 سيارة" : @"🚶 رجل") w:110 h:52 color:neon]
+                 cx:ox + W * 0.5 cy:oy + H * 0.10];
+    [self issaPlace:_gyroLayer
+                img:[self issaLabelImage:(_gyroOn ? @"Gyro ✓" : @"Gyro") w:96 h:52
+                                   color:(_gyroOn ? [UIColor greenColor] : neon)]
+                 cx:ox + W * 0.5 cy:oy + H * 0.22];
+    [self issaPlace:_gasLayer img:[self issaLabelImage:@"بنزين" w:92 h:130 color:[UIColor greenColor]]
+                 cx:ox + W * 0.93 cy:oy + H * 0.78];
+    [self issaPlace:_brakeLayer img:[self issaLabelImage:@"فرامل" w:92 h:110 color:[UIColor redColor]]
+                 cx:ox + W * 0.80 cy:oy + H * 0.82];
+    [self issaPlace:_handLayer img:[self issaLabelImage:@"هاندبريك" w:110 h:56 color:[UIColor orangeColor]]
+                 cx:ox + W * 0.86 cy:oy + H * 0.55];
+    [self issaPlace:_shootLayer img:[self issaLabelImage:@"🔫 طخ" w:96 h:64 color:[UIColor yellowColor]]
+                 cx:ox + W * 0.70 cy:oy + H * 0.55];
+}
+- (void) hideIssaControls {
+    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _gyroLayer])
+        [l removeFromSuperlayer];
+    [self issaStopGyro];
+}
+- (float) issaStickSens {
+    float v = [[NSUserDefaults standardUserDefaults] floatForKey:@"IssaStickSens"];
+    return v > 0 ? v : 1.4f;
+}
+- (float) issaGyroSens {
+    float v = [[NSUserDefaults standardUserDefaults] floatForKey:@"IssaGyroSens"];
+    return v > 0 ? v : 2.2f;
+}
+- (float) issaSmoothStick:(float)v {
+    if (fabsf(v) < 0.04f) return 0;
+    float out = copysignf(powf(fabsf(v), 0.85f), v) * [self issaStickSens];
+    if (out > 1) out = 1; if (out < -1) out = -1;
+    return out;
+}
+- (void) issaStartGyro {
+    if (_motion == nil) _motion = [[CMMotionManager alloc] init];
+    if (!_motion.deviceMotionAvailable) return;
+    _motion.deviceMotionUpdateInterval = 1.0 / 60.0;
+    [_motion startDeviceMotionUpdates];
+    _gyroTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 60.0 repeats:YES
+        block:^(NSTimer* t) {
+            if (!self->_gyroOn || self->_rsTouch != nil) return;
+            CMDeviceMotion* dm = self->_motion.deviceMotion;
+            if (dm == nil) return;
+            float sens = [self issaGyroSens];
+            float x = -dm.rotationRate.y * sens * 0.45f;
+            float y = -dm.rotationRate.x * sens * 0.45f;
+            if (x > 1) x = 1; if (x < -1) x = -1;
+            if (y > 1) y = 1; if (y < -1) y = -1;
+            if (fabsf(x) < 0.03f) x = 0;
+            if (fabsf(y) < 0.03f) y = 0;
+            [self->_controllerSupport updateRightStick:self->_controller
+                                                     x:0x7FFE * x y:0x7FFE * y];
+            [self->_controllerSupport updateFinished:self->_controller];
+        }];
+}
+- (void) issaStopGyro {
+    [_gyroTimer invalidate]; _gyroTimer = nil;
+    [_motion stopDeviceMotionUpdates];
+    if (_gyroOn) {
+        [_controllerSupport updateRightStick:_controller x:0 y:0];
+        [_controllerSupport updateFinished:_controller];
+    }
+}
+- (void) issaShowPanel:(BOOL)show {
+    if (!show) { [_issaPanel removeFromSuperview]; _issaPanel = nil; return; }
+    if (_issaPanel != nil) return;
+    CGFloat w = MIN(_view.bounds.size.width - 40, 420);
+    _issaPanel = [[UIView alloc] initWithFrame:CGRectMake(
+        (_view.bounds.size.width - w) / 2, 12, w, 118)];
+    _issaPanel.backgroundColor = [UIColor colorWithRed:0.02 green:0.08 blue:0.22 alpha:0.92];
+    _issaPanel.layer.cornerRadius = 14;
+    _issaPanel.layer.borderColor = [UIColor cyanColor].CGColor;
+    _issaPanel.layer.borderWidth = 2;
+    UILabel* l1 = [[UILabel alloc] initWithFrame:CGRectMake(12, 6, w - 24, 22)];
+    l1.text = @"حساسية الجايروسكوب (تصويب)"; l1.textColor = [UIColor whiteColor];
+    l1.font = [UIFont boldSystemFontOfSize:15]; l1.textAlignment = NSTextAlignmentCenter;
+    _gyroSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 30, w - 32, 28)];
+    _gyroSlider.minimumValue = 0.5; _gyroSlider.maximumValue = 4.0;
+    _gyroSlider.value = [self issaGyroSens];
+    [_gyroSlider addTarget:self action:@selector(issaGyroSliderChanged:)
+          forControlEvents:UIControlEventValueChanged];
+    UILabel* l2 = [[UILabel alloc] initWithFrame:CGRectMake(12, 60, w - 24, 22)];
+    l2.text = @"حساسية العصاية الشمال (مشي)"; l2.textColor = [UIColor whiteColor];
+    l2.font = [UIFont boldSystemFontOfSize:15]; l2.textAlignment = NSTextAlignmentCenter;
+    _stickSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 84, w - 32, 28)];
+    _stickSlider.minimumValue = 0.5; _stickSlider.maximumValue = 2.5;
+    _stickSlider.value = [self issaStickSens];
+    [_stickSlider addTarget:self action:@selector(issaStickSliderChanged:)
+           forControlEvents:UIControlEventValueChanged];
+    [_issaPanel addSubview:l1]; [_issaPanel addSubview:_gyroSlider];
+    [_issaPanel addSubview:l2]; [_issaPanel addSubview:_stickSlider];
+    [_view addSubview:_issaPanel];
+}
+- (void) issaGyroSliderChanged:(UISlider*)sender {
+    [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaGyroSens"];
+}
+- (void) issaStickSliderChanged:(UISlider*)sender {
+    [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaStickSens"];
+}
+
 - (BOOL) issaHandleEditTouchDown:(NSSet*)touches {
     for (UITouch* touch in touches) {
         if (touch.tapCount >= 3) {
             _issaEditMode = !_issaEditMode;
+            [self issaShowPanel:_issaEditMode];
             if (!_issaEditMode) {
                 [self issaSaveLayout];
             }
@@ -957,7 +1129,7 @@ static float L3_Y;
         while (delta < -M_PI) delta += 2 * M_PI;
         _wheelLastTouchAngle = angle;
         _wheelAngle += delta;
-        const CGFloat maxAngle = 2.356;
+        const CGFloat maxAngle = 2.007;
         if (_wheelAngle > maxAngle) _wheelAngle = maxAngle;
         if (_wheelAngle < -maxAngle) _wheelAngle = -maxAngle;
         [CATransaction begin];
@@ -992,9 +1164,8 @@ static float L3_Y;
             
             float xStickVal = (xLoc - LS_CENTER_X) / (lsMaxX - LS_CENTER_X);
             float yStickVal = (yLoc - LS_CENTER_Y) / (lsMaxY - LS_CENTER_Y);
-            
-            if (fabsf(xStickVal) < STICK_DEAD_ZONE) xStickVal = 0;
-            if (fabsf(yStickVal) < STICK_DEAD_ZONE) yStickVal = 0;
+            xStickVal = [self issaSmoothStick:xStickVal];
+            yStickVal = [self issaSmoothStick:yStickVal];
             
             [_controllerSupport updateLeftStick:_controller x:0x7FFE * xStickVal y:0x7FFE * -yStickVal];
             
@@ -1077,7 +1248,38 @@ static float L3_Y;
     }
     for (UITouch* touch in touches) {
         CGPoint point = [touch locationInView:_view];
-        if (_wheelTouch == nil && _wheelLayer.superlayer != nil && !_wheelLayer.hidden &&
+        if (_toggleLayer.superlayer != nil && [_toggleLayer.presentationLayer hitTest:point]) {
+            _carMode = !_carMode;
+            [[NSUserDefaults standardUserDefaults] setBool:_carMode forKey:@"IssaCarMode"];
+            _wheelAngle = 0;
+            [_controllerSupport updateLeftStick:_controller x:0 y:0];
+            [_controllerSupport updateFinished:_controller];
+            [self updateControls];
+            return YES;
+        }
+        if (_gyroLayer.superlayer != nil && [_gyroLayer.presentationLayer hitTest:point]) {
+            _gyroOn = !_gyroOn;
+            if (_gyroOn) [self issaStartGyro]; else [self issaStopGyro];
+            [self updateControls];
+            return YES;
+        }
+        if (_carMode && _gasLayer.superlayer != nil && [_gasLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport updateRightTrigger:_controller right:0xFF];
+            _gasTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _brakeLayer.superlayer != nil && [_brakeLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport updateLeftTrigger:_controller left:0xFF];
+            _brakeTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _handLayer.superlayer != nil && [_handLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport setButtonFlag:_controller flags:A_FLAG];
+            _handTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _shootLayer.superlayer != nil && [_shootLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport setButtonFlag:_controller flags:RB_FLAG];
+            _shootTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _wheelTouch == nil && _wheelLayer.superlayer != nil && !_wheelLayer.hidden &&
             [_wheelLayer.presentationLayer hitTest:point]) {
             _wheelTouch = touch;
             _wheelLastTouchAngle = [self issaAngleOfPoint:point aroundCenter:_wheelLayer.position];
@@ -1206,6 +1408,15 @@ static float L3_Y;
 - (BOOL)handleTouchUpEvent:touches {
     if ([self issaHandleEditTouchUp:touches]) {
         return YES;
+    }
+    for (UITouch* touch in touches) {
+        BOOL handled = YES;
+        if (touch == _gasTouch) { [_controllerSupport updateRightTrigger:_controller right:0]; _gasTouch = nil; }
+        else if (touch == _brakeTouch) { [_controllerSupport updateLeftTrigger:_controller left:0]; _brakeTouch = nil; }
+        else if (touch == _handTouch) { [_controllerSupport clearButtonFlag:_controller flags:A_FLAG]; _handTouch = nil; }
+        else if (touch == _shootTouch) { [_controllerSupport clearButtonFlag:_controller flags:RB_FLAG]; _shootTouch = nil; }
+        else handled = NO;
+        if (handled) { [_controllerSupport updateFinished:_controller]; return YES; }
     }
     if (_wheelTouch != nil && [touches containsObject:_wheelTouch]) {
         _wheelTouch = nil;
