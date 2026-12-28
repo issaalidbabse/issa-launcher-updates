@@ -90,7 +90,9 @@
     // IssaLink v3: car mode, sensitivity
     CALayer* _toggleLayer; CALayer* _gasLayer; CALayer* _brakeLayer;
     CALayer* _handLayer; CALayer* _shootLayer; CALayer* _keyboardLayer;
+    CALayer* _radioLayer; CALayer* _weaponLayer; CALayer* _exitLayer;
     UITouch* _gasTouch; UITouch* _brakeTouch; UITouch* _handTouch; UITouch* _shootTouch;
+    UITouch* _radioTouch; UITouch* _weaponTouch; UITouch* _exitTouch; NSDate* _weaponDownAt; NSTimer* _radioTimer;
     BOOL _carMode;
     UIView* _issaPanel; UISlider* _stickSlider;
 }
@@ -169,6 +171,7 @@ static float L3_Y;
     _wheelLayer = [CALayer layer];
     _toggleLayer = [CALayer layer]; _gasLayer = [CALayer layer]; _brakeLayer = [CALayer layer];
     _handLayer = [CALayer layer]; _shootLayer = [CALayer layer]; _keyboardLayer = [CALayer layer];
+    _radioLayer = [CALayer layer]; _weaponLayer = [CALayer layer]; _exitLayer = [CALayer layer];
     _carMode = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaCarMode"];
     
     return self;
@@ -426,6 +429,7 @@ static float L3_Y;
         @"Wheel": _wheelLayer,
         @"Toggle": _toggleLayer, @"Gas": _gasLayer, @"Brake": _brakeLayer,
         @"Handbrake": _handLayer, @"Shoot": _shootLayer, @"Keyboard": _keyboardLayer,
+        @"Radio": _radioLayer, @"Weapon": _weaponLayer, @"ExitCar": _exitLayer,
         @"LeftStick": _leftStickBackground, @"RightStick": _rightStickBackground
     };
 }
@@ -554,7 +558,7 @@ static float L3_Y;
         } else {
             // Foot mode: hide car controls
             _wheelLayer.hidden = YES;
-            for (CALayer* layer in @[_gasLayer,_brakeLayer,_handLayer,_shootLayer])
+            for (CALayer* layer in @[_gasLayer,_brakeLayer,_handLayer,_shootLayer,_radioLayer,_weaponLayer,_exitLayer])
                 layer.hidden = YES;
         }
     }
@@ -673,9 +677,15 @@ static float L3_Y;
                  cx:ox + W * 0.86 cy:oy + H * 0.55];
     [self issaPlace:_shootLayer img:[self issaLabelImage:@"🔫 طخ" w:96 h:64 color:[UIColor yellowColor]]
                  cx:ox + W * 0.70 cy:oy + H * 0.55];
+    [self issaPlace:_radioLayer img:[self issaLabelImage:@"📻 راديو" w:110 h:56 color:[UIColor cyanColor]]
+                 cx:ox + W * 0.38 cy:oy + H * 0.38];
+    [self issaPlace:_weaponLayer img:[self issaLabelImage:@"🔫 سلاح" w:110 h:56 color:[UIColor magentaColor]]
+                 cx:ox + W * 0.62 cy:oy + H * 0.38];
+    [self issaPlace:_exitLayer img:[self issaLabelImage:@"🚪 انزل" w:110 h:56 color:[UIColor orangeColor]]
+                 cx:ox + W * 0.50 cy:oy + H * 0.52];
 }
 - (void) hideIssaControls {
-    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _keyboardLayer])
+    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _keyboardLayer, _radioLayer, _weaponLayer, _exitLayer])
         [l removeFromSuperlayer];
 }
 - (float) issaStickSens {
@@ -1218,6 +1228,17 @@ static float L3_Y;
     return updated || buttonTouch;
 }
 
+- (void) issaRadioPulse:(NSTimer*)timer {
+    if (_radioTouch == nil) { [timer invalidate]; return; }
+    [_controllerSupport clearButtonFlag:_controller flags:LEFT_FLAG];
+    [_controllerSupport updateFinished:_controller];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.07 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (self->_radioTouch != nil) {
+            [self->_controllerSupport setButtonFlag:self->_controller flags:LEFT_FLAG];
+            [self->_controllerSupport updateFinished:self->_controller];
+        }
+    });
+}
 - (BOOL)handleTouchDownEvent:touches {
     if ([self issaHandleEditTouchDown:touches]) {
         return YES;
@@ -1253,6 +1274,22 @@ static float L3_Y;
         if (_carMode && _shootLayer.superlayer != nil && [_shootLayer.presentationLayer hitTest:point]) {
             [_controllerSupport setButtonFlag:_controller flags:RB_FLAG];
             _shootTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _radioLayer.superlayer != nil && !_radioLayer.hidden && [_radioLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport setButtonFlag:_controller flags:LEFT_FLAG];
+            _radioTouch = touch;
+            [_radioTimer invalidate];
+            _radioTimer = [NSTimer scheduledTimerWithTimeInterval:0.45 target:self selector:@selector(issaRadioPulse:) userInfo:nil repeats:YES];
+            [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _weaponLayer.superlayer != nil && !_weaponLayer.hidden && [_weaponLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport setButtonFlag:_controller flags:LB_FLAG];
+            _weaponTouch = touch; _weaponDownAt = [NSDate date];
+            [_controllerSupport updateFinished:_controller]; return YES;
+        }
+        if (_carMode && _exitLayer.superlayer != nil && !_exitLayer.hidden && [_exitLayer.presentationLayer hitTest:point]) {
+            [_controllerSupport setButtonFlag:_controller flags:Y_FLAG];
+            _exitTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
         }
         if (_carMode && _wheelTouch == nil && _wheelLayer.superlayer != nil && !_wheelLayer.hidden &&
             [_wheelLayer.presentationLayer hitTest:point]) {
@@ -1390,6 +1427,21 @@ static float L3_Y;
         else if (touch == _brakeTouch) { [_controllerSupport updateLeftTrigger:_controller left:0]; _brakeTouch = nil; }
         else if (touch == _handTouch) { [_controllerSupport clearButtonFlag:_controller flags:A_FLAG]; _handTouch = nil; }
         else if (touch == _shootTouch) { [_controllerSupport clearButtonFlag:_controller flags:RB_FLAG]; _shootTouch = nil; }
+        else if (touch == _exitTouch) { [_controllerSupport clearButtonFlag:_controller flags:Y_FLAG]; _exitTouch = nil; }
+        else if (touch == _radioTouch) { [_radioTimer invalidate]; _radioTimer = nil; [_controllerSupport clearButtonFlag:_controller flags:LEFT_FLAG]; _radioTouch = nil; }
+        else if (touch == _weaponTouch) {
+            [_controllerSupport clearButtonFlag:_controller flags:LB_FLAG];
+            BOOL tap = _weaponDownAt && [[NSDate date] timeIntervalSinceDate:_weaponDownAt] < 0.30;
+            _weaponTouch = nil; _weaponDownAt = nil;
+            if (tap) {
+                [_controllerSupport setButtonFlag:_controller flags:RIGHT_FLAG];
+                [_controllerSupport updateFinished:_controller];
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    [self->_controllerSupport clearButtonFlag:self->_controller flags:RIGHT_FLAG];
+                    [self->_controllerSupport updateFinished:self->_controller];
+                });
+            }
+        }
         else handled = NO;
         if (handled) { [_controllerSupport updateFinished:_controller]; return YES; }
     }
