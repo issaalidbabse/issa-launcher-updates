@@ -10,6 +10,7 @@
 #import "StreamView.h"
 #import "ControllerSupport.h"
 #import "Controller.h"
+#import <CoreMotion/CoreMotion.h>
 #include "Limelight.h"
 
 #define UPDATE_BUTTON(x, y) (buttonFlags = \
@@ -91,10 +92,12 @@
     CALayer* _toggleLayer; CALayer* _gasLayer; CALayer* _brakeLayer;
     CALayer* _handLayer; CALayer* _shootLayer; CALayer* _keyboardLayer;
     CALayer* _radioLayer; CALayer* _weaponLayer; CALayer* _exitLayer;
+    CALayer* _cameraLayer; CALayer* _gyroLayer;
     UITouch* _gasTouch; UITouch* _brakeTouch; UITouch* _handTouch; UITouch* _shootTouch;
-    UITouch* _radioTouch; UITouch* _weaponTouch; UITouch* _exitTouch; NSDate* _weaponDownAt; NSTimer* _radioTimer;
+    UITouch* _radioTouch; UITouch* _weaponTouch; UITouch* _exitTouch;
+    UITouch* _cameraTouch; CGPoint _cameraStart; CMMotionManager* _motion; BOOL _gyroOn; NSDate* _weaponDownAt; NSTimer* _radioTimer;
     BOOL _carMode;
-    UIView* _issaPanel; UISlider* _stickSlider;
+    UIView* _issaPanel; UISlider* _stickSlider; UISlider* _rsSlider; UISlider* _gyroSlider;
 }
 
 static const float EDGE_WIDTH = .05;
@@ -172,6 +175,8 @@ static float L3_Y;
     _toggleLayer = [CALayer layer]; _gasLayer = [CALayer layer]; _brakeLayer = [CALayer layer];
     _handLayer = [CALayer layer]; _shootLayer = [CALayer layer]; _keyboardLayer = [CALayer layer];
     _radioLayer = [CALayer layer]; _weaponLayer = [CALayer layer]; _exitLayer = [CALayer layer];
+    _cameraLayer = [CALayer layer]; _gyroLayer = [CALayer layer];
+    _gyroOn = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaGyroOn"];
     _carMode = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaCarMode"];
     
     return self;
@@ -430,6 +435,7 @@ static float L3_Y;
         @"Toggle": _toggleLayer, @"Gas": _gasLayer, @"Brake": _brakeLayer,
         @"Handbrake": _handLayer, @"Shoot": _shootLayer, @"Keyboard": _keyboardLayer,
         @"Radio": _radioLayer, @"Weapon": _weaponLayer, @"ExitCar": _exitLayer,
+        @"Camera": _cameraLayer, @"Gyro": _gyroLayer,
         @"LeftStick": _leftStickBackground, @"RightStick": _rightStickBackground
     };
 }
@@ -683,9 +689,13 @@ static float L3_Y;
                  cx:ox + W * 0.62 cy:oy + H * 0.38];
     [self issaPlace:_exitLayer img:[self issaLabelImage:@"🚪 انزل" w:110 h:56 color:[UIColor orangeColor]]
                  cx:ox + W * 0.50 cy:oy + H * 0.52];
+    [self issaPlace:_cameraLayer img:[self issaLabelImage:@"📷 كاميرا" w:110 h:56 color:[UIColor whiteColor]]
+                 cx:ox + W * 0.50 cy:oy + H * 0.66];
+    [self issaPlace:_gyroLayer img:[self issaLabelImage:(_gyroOn ? @"Gyro ✓" : @"Gyro") w:96 h:52 color:(_gyroOn ? [UIColor greenColor] : neon)]
+                 cx:ox + W * 0.66 cy:oy + H * 0.22];
 }
 - (void) hideIssaControls {
-    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _keyboardLayer, _radioLayer, _weaponLayer, _exitLayer])
+    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _keyboardLayer, _radioLayer, _weaponLayer, _exitLayer, _cameraLayer, _gyroLayer])
         [l removeFromSuperlayer];
 }
 - (float) issaStickSens {
@@ -698,12 +708,44 @@ static float L3_Y;
     if (out > 1) out = 1; if (out < -1) out = -1;
     return out;
 }
+- (float) issaRsSens { float v=[[NSUserDefaults standardUserDefaults] floatForKey:@"IssaRsSens"]; return v>0?v:1.8f; }
+- (float) issaGyroSens { float v=[[NSUserDefaults standardUserDefaults] floatForKey:@"IssaGyroSens"]; return v>0?v:3.2f; }
+- (void) issaGyroApply:(BOOL)on {
+    _gyroOn = on;
+    [[NSUserDefaults standardUserDefaults] setBool:on forKey:@"IssaGyroOn"];
+    if (on) {
+        if (_motion == nil) _motion = [[CMMotionManager alloc] init];
+        _motion.deviceMotionUpdateInterval = 1.0/60.0;
+        __weak __typeof__(self) weakSelf = self;
+        [_motion startDeviceMotionUpdatesToQueue:[NSOperationQueue mainQueue]
+            withHandler:^(CMDeviceMotion* motion, NSError* error) {
+            __strong __typeof__(weakSelf) self = weakSelf;
+            if (!self || !self->_gyroOn || self->_issaEditMode || self->_cameraTouch || self->_rsTouch) return;
+            CMRotationRate rr = motion.rotationRate;
+            float k = [self issaGyroSens] * 0.55f;
+            // Landscape: device x ~ world up (yaw), device y ~ sideways (pitch)
+            float sx = -rr.x * k;
+            float sy = -rr.y * k;
+            if (fabsf(sx) < 0.03f) sx = 0;
+            if (fabsf(sy) < 0.03f) sy = 0;
+            if (sx > 1) sx = 1; if (sx < -1) sx = -1;
+            if (sy > 1) sy = 1; if (sy < -1) sy = -1;
+            [self->_controllerSupport updateRightStick:self->_controller x:0x7FFE*sx y:0x7FFE*sy];
+            [self->_controllerSupport updateFinished:self->_controller];
+        }];
+    } else {
+        [_motion stopDeviceMotionUpdates];
+        [_controllerSupport updateRightStick:_controller x:0 y:0];
+        [_controllerSupport updateFinished:_controller];
+    }
+    [self updateControls];
+}
 - (void) issaShowPanel:(BOOL)show {
     if (!show) { [_issaPanel removeFromSuperview]; _issaPanel = nil; return; }
     if (_issaPanel != nil) return;
     CGFloat w = MIN(_view.bounds.size.width - 40, 420);
     _issaPanel = [[UIView alloc] initWithFrame:CGRectMake(
-        (_view.bounds.size.width - w) / 2, 100, w, 66)];
+        (_view.bounds.size.width - w) / 2, 60, w, 170)];
     _issaPanel.backgroundColor = [UIColor colorWithRed:0.02 green:0.08 blue:0.22 alpha:0.92];
     _issaPanel.layer.cornerRadius = 14;
     _issaPanel.layer.borderColor = [UIColor cyanColor].CGColor;
@@ -717,10 +759,30 @@ static float L3_Y;
     [_stickSlider addTarget:self action:@selector(issaStickSliderChanged:)
            forControlEvents:UIControlEventValueChanged];
     [_issaPanel addSubview:l2]; [_issaPanel addSubview:_stickSlider];
+    UILabel* l3 = [[UILabel alloc] initWithFrame:CGRectMake(12, 58, w - 24, 22)];
+    l3.text = @"حساسية عصاية الكاميرا (يمين)"; l3.textColor = [UIColor whiteColor];
+    l3.font = [UIFont boldSystemFontOfSize:15]; l3.textAlignment = NSTextAlignmentCenter;
+    _rsSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 82, w - 32, 28)];
+    _rsSlider.minimumValue = 0.5; _rsSlider.maximumValue = 3.0; _rsSlider.value = [self issaRsSens];
+    [_rsSlider addTarget:self action:@selector(issaRsSliderChanged:) forControlEvents:UIControlEventValueChanged];
+    UILabel* l4 = [[UILabel alloc] initWithFrame:CGRectMake(12, 112, w - 24, 22)];
+    l4.text = @"حساسية الجيروسكوب (كاميرا)"; l4.textColor = [UIColor whiteColor];
+    l4.font = [UIFont boldSystemFontOfSize:15]; l4.textAlignment = NSTextAlignmentCenter;
+    _gyroSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 136, w - 32, 28)];
+    _gyroSlider.minimumValue = 0.5; _gyroSlider.maximumValue = 4.0; _gyroSlider.value = [self issaGyroSens];
+    [_gyroSlider addTarget:self action:@selector(issaGyroSliderChanged:) forControlEvents:UIControlEventValueChanged];
+    [_issaPanel addSubview:l3]; [_issaPanel addSubview:_rsSlider];
+    [_issaPanel addSubview:l4]; [_issaPanel addSubview:_gyroSlider];
     [_view addSubview:_issaPanel];
 }
 - (void) issaStickSliderChanged:(UISlider*)sender {
     [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaStickSens"];
+}
+- (void) issaRsSliderChanged:(UISlider*)sender {
+    [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaRsSens"];
+}
+- (void) issaGyroSliderChanged:(UISlider*)sender {
+    [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaGyroSens"];
 }
 
 - (BOOL) issaHandleEditTouchDown:(NSSet*)touches {
@@ -1123,6 +1185,16 @@ static float L3_Y;
         [self issaUpdateWheelSteering];
         return YES;
     }
+    if (_cameraTouch != nil && [touches containsObject:_cameraTouch]) {
+        CGPoint point = [_cameraTouch locationInView:_view];
+        float sx = (point.x - _cameraStart.x) / 70.0f;
+        float sy = -(point.y - _cameraStart.y) / 70.0f;
+        sx = copysignf(powf(fminf(fabsf(sx),1.0f), 0.85f), sx);
+        sy = copysignf(powf(fminf(fabsf(sy),1.0f), 0.85f), sy);
+        [_controllerSupport updateRightStick:_controller x:0x7FFE*sx y:0x7FFE*sy];
+        [_controllerSupport updateFinished:_controller];
+        return YES;
+    }
     BOOL updated = false;
     BOOL buttonTouch = false;
     CGPoint lsC = [self issaStickCenter:YES];
@@ -1167,8 +1239,10 @@ static float L3_Y;
             float xStickVal = (xLoc - rsC.x) / (rsMaxX - rsC.x);
             float yStickVal = (yLoc - rsC.y) / (rsMaxY - rsC.y);
             
-            if (fabsf(xStickVal) < STICK_DEAD_ZONE) xStickVal = 0;
-            if (fabsf(yStickVal) < STICK_DEAD_ZONE) yStickVal = 0;
+            xStickVal = fabsf(xStickVal) < 0.04f ? 0 : copysignf(powf(fabsf(xStickVal), 0.8f), xStickVal) * [self issaRsSens];
+            yStickVal = fabsf(yStickVal) < 0.04f ? 0 : copysignf(powf(fabsf(yStickVal), 0.8f), yStickVal) * [self issaRsSens];
+            if (xStickVal > 1) xStickVal = 1; if (xStickVal < -1) xStickVal = -1;
+            if (yStickVal > 1) yStickVal = 1; if (yStickVal < -1) yStickVal = -1;
             
             [_controllerSupport updateRightStick:_controller x:0x7FFE * xStickVal y:0x7FFE * -yStickVal];
             
@@ -1258,6 +1332,12 @@ static float L3_Y;
             [_keyboardLayer.presentationLayer hitTest:point]) {
             if (self.issaKeyboardHandler) self.issaKeyboardHandler();
             return YES;
+        }
+        if (_cameraLayer.superlayer != nil && !_cameraLayer.hidden && [_cameraLayer.presentationLayer hitTest:point]) {
+            _cameraTouch = touch; _cameraStart = point; return YES;
+        }
+        if (_gyroLayer.superlayer != nil && !_gyroLayer.hidden && [_gyroLayer.presentationLayer hitTest:point]) {
+            [self issaGyroApply:!_gyroOn]; return YES;
         }
         if (_carMode && _gasLayer.superlayer != nil && [_gasLayer.presentationLayer hitTest:point]) {
             [_controllerSupport updateRightTrigger:_controller right:0xFF];
@@ -1427,6 +1507,7 @@ static float L3_Y;
         else if (touch == _brakeTouch) { [_controllerSupport updateLeftTrigger:_controller left:0]; _brakeTouch = nil; }
         else if (touch == _handTouch) { [_controllerSupport clearButtonFlag:_controller flags:A_FLAG]; _handTouch = nil; }
         else if (touch == _shootTouch) { [_controllerSupport clearButtonFlag:_controller flags:RB_FLAG]; _shootTouch = nil; }
+        else if (touch == _cameraTouch) { [_controllerSupport updateRightStick:_controller x:0 y:0]; _cameraTouch = nil; }
         else if (touch == _exitTouch) { [_controllerSupport clearButtonFlag:_controller flags:Y_FLAG]; _exitTouch = nil; }
         else if (touch == _radioTouch) { [_radioTimer invalidate]; _radioTimer = nil; [_controllerSupport clearButtonFlag:_controller flags:LEFT_FLAG]; _radioTouch = nil; }
         else if (touch == _weaponTouch) {
