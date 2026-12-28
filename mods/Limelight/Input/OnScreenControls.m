@@ -1172,7 +1172,6 @@ static float L3_Y;
     if ([self issaHandleEditTouchMoved:touches]) {
         return YES;
     }
-    if (anyHandled && _wheelTouch == nil) return YES;
     if (_wheelTouch != nil && [touches containsObject:_wheelTouch]) {
         CGPoint point = [_wheelTouch locationInView:_view];
         CGFloat angle = [self issaAngleOfPoint:point aroundCenter:_wheelLayer.position];
@@ -1536,6 +1535,7 @@ static float L3_Y;
         return YES;
     }
     BOOL anyHandled = NO;
+    BOOL anyHandled = NO;
     for (UITouch* touch in touches) {
         BOOL handled = YES;
         if (touch == _gasTouch) { [_controllerSupport updateRightTrigger:_controller right:0]; [self issaPedalFill:_gasFill pedal:_gasLayer value:0]; _gasTouch = nil; }
@@ -1561,6 +1561,7 @@ static float L3_Y;
         else handled = NO;
         if (handled) { anyHandled = YES; [_controllerSupport updateFinished:_controller]; }
     }
+    if (anyHandled && _wheelTouch == nil) return YES;
     if (_wheelTouch != nil && [touches containsObject:_wheelTouch]) {
         _wheelTouch = nil;
         _wheelAngle = 0;
