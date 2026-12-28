@@ -29,6 +29,7 @@
 
 #if !TARGET_OS_TV
 #import "SettingsViewController.h"
+#import "OnScreenControls.h"
 #else
 #import <sys/utsname.h>
 #endif
@@ -36,6 +37,93 @@
 #import <VideoToolbox/VideoToolbox.h>
 
 #include <Limelight.h>
+
+
+#if !TARGET_OS_TV
+@interface IssaLayoutEditorViewController : UIViewController
+@end
+@implementation IssaLayoutEditorViewController {
+    OnScreenControls* _osc;
+    UIButton* _modeButton;
+}
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations {
+    return UIInterfaceOrientationMaskLandscape;
+}
+- (BOOL)prefersStatusBarHidden { return YES; }
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor colorWithRed:0.01 green:0.04 blue:0.12 alpha:1.0];
+    UIImageView* bg = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"IssaBackground"]];
+    bg.contentMode = UIViewContentModeScaleAspectFill;
+    bg.frame = self.view.bounds;
+    bg.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    bg.alpha = 0.45;
+    [self.view addSubview:bg];
+    UILabel* hint = [[UILabel alloc] initWithFrame:CGRectMake(0, 8, self.view.bounds.size.width, 28)];
+    hint.text = @"اسحب الزر لنقله • قرّب/بعّد إصبعين لتكبيره وتصغيره • ضغطتين لإخفائه";
+    hint.textColor = [UIColor whiteColor];
+    hint.font = [UIFont boldSystemFontOfSize:15];
+    hint.textAlignment = NSTextAlignmentCenter;
+    hint.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [self.view addSubview:hint];
+    _modeButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [_modeButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    _modeButton.titleLabel.font = [UIFont boldSystemFontOfSize:16];
+    _modeButton.backgroundColor = [UIColor colorWithRed:0.02 green:0.25 blue:0.65 alpha:0.95];
+    _modeButton.layer.cornerRadius = 14;
+    _modeButton.frame = CGRectMake(16, 44, 170, 46);
+    [_modeButton addTarget:self action:@selector(toggleMode) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:_modeButton];
+    UIButton* done = [UIButton buttonWithType:UIButtonTypeSystem];
+    [done setTitle:@"تم ✓" forState:UIControlStateNormal];
+    [done setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    done.titleLabel.font = [UIFont boldSystemFontOfSize:17];
+    done.backgroundColor = [UIColor colorWithRed:0.05 green:0.55 blue:0.2 alpha:0.95];
+    done.layer.cornerRadius = 14;
+    done.frame = CGRectMake(self.view.bounds.size.width - 116, 44, 100, 46);
+    done.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
+    [done addTarget:self action:@selector(doneTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:done];
+    _osc = [[OnScreenControls alloc] initWithView:self.view controllerSup:nil streamConfig:nil];
+    [_osc setLevel:OnScreenControlsLevelFull];
+    [_osc show];
+    [_osc issaSetEditMode:YES];
+    [self updateModeTitle];
+    [self.view bringSubviewToFront:_modeButton];
+    [self.view bringSubviewToFront:done];
+    [self.view bringSubviewToFront:hint];
+}
+- (void)updateModeTitle {
+    [_modeButton setTitle:([_osc issaCarMode] ? @"🚗 وضع السيارة" : @"🚶 وضع الرجل")
+                 forState:UIControlStateNormal];
+}
+- (void)toggleMode {
+    [_osc issaSetCarMode:![_osc issaCarMode]];
+    [_osc issaSetEditMode:YES];
+    [self updateModeTitle];
+}
+- (void)doneTapped {
+    [_osc issaSetEditMode:NO];
+    [self dismissViewControllerAnimated:YES completion:nil];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [_osc updateLayout];
+}
+- (void)touchesBegan:(NSSet*)touches withEvent:(UIEvent*)event {
+    [_osc handleTouchDownEvent:touches];
+}
+- (void)touchesMoved:(NSSet*)touches withEvent:(UIEvent*)event {
+    [_osc handleTouchMovedEvent:touches];
+}
+- (void)touchesEnded:(NSSet*)touches withEvent:(UIEvent*)event {
+    [_osc handleTouchUpEvent:touches];
+}
+- (void)touchesCancelled:(NSSet*)touches withEvent:(UIEvent*)event {
+    [_osc handleTouchUpEvent:touches];
+}
+@end
+#endif
 
 @implementation MainFrameViewController {
     NSOperationQueue* _opQueue;
@@ -1071,33 +1159,12 @@ static NSMutableSet* hostList;
 #endif
 
 
+
 #if !TARGET_OS_TV
-- (void) issaApplyWorkPreset {
-    DataManager* dataMan = [[DataManager alloc] init];
-    TemporarySettings* cur = [dataMan getSettings];
-    [dataMan saveSettingsWithBitrate:12000
-                           framerate:60
-                              height:720
-                               width:1280
-                      resolutionMode:RESOLUTION_MODE_FIXED
-                         audioConfig:2
-                    onscreenControls:cur.onscreenControls.integerValue
-                       optimizeGames:cur.optimizeGames
-                     multiController:cur.multiController
-                     swapABXYButtons:cur.swapABXYButtons
-                           audioOnPC:cur.playAudioOnPC
-                      preferredCodec:CODEC_PREF_HEVC
-                      useFramePacing:YES
-                           enableHdr:NO
-                   absoluteTouchMode:cur.absoluteTouchMode
-                        statsOverlay:cur.statsOverlay
-                    videoScalingMode:cur.videoScalingMode];
-    UIAlertController* alert = [UIAlertController
-        alertControllerWithTitle:@"IssaLink"
-        message:@"تم تفعيل وضع الشغل: 720p / 60 / 12Mbps / HEVC"
-        preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"تمام" style:UIAlertActionStyleDefault handler:nil]];
-    [self presentViewController:alert animated:YES completion:nil];
+- (void) issaOpenLayoutEditor {
+    IssaLayoutEditorViewController* editor = [[IssaLayoutEditorViewController alloc] init];
+    editor.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:editor animated:YES completion:nil];
 }
 #endif
 
@@ -1114,14 +1181,14 @@ static NSMutableSet* hostList;
     [self.view insertSubview:issaBg atIndex:0];
     self.collectionView.backgroundColor = [UIColor clearColor];
     UIButton* issaPreset = [UIButton buttonWithType:UIButtonTypeSystem];
-    [issaPreset setTitle:@"وضع الشغل 720p" forState:UIControlStateNormal];
+    [issaPreset setTitle:@"تعديل الأزرار" forState:UIControlStateNormal];
     [issaPreset setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     issaPreset.titleLabel.font = [UIFont boldSystemFontOfSize:16];
     issaPreset.backgroundColor = [UIColor colorWithRed:0.02 green:0.25 blue:0.65 alpha:0.9];
     issaPreset.layer.cornerRadius = 14;
     issaPreset.frame = CGRectMake(16, self.view.bounds.size.height - 64, 170, 48);
     issaPreset.autoresizingMask = UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleRightMargin;
-    [issaPreset addTarget:self action:@selector(issaApplyWorkPreset) forControlEvents:UIControlEventTouchUpInside];
+    [issaPreset addTarget:self action:@selector(issaOpenLayoutEditor) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:issaPreset];
 #endif
 

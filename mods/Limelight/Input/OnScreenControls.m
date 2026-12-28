@@ -10,7 +10,6 @@
 #import "StreamView.h"
 #import "ControllerSupport.h"
 #import "Controller.h"
-#import <CoreMotion/CoreMotion.h>
 #include "Limelight.h"
 
 #define UPDATE_BUTTON(x, y) (buttonFlags = \
@@ -88,13 +87,12 @@
     CGPoint _wheelBaseCenter;
     NSMutableArray* _deadTouches;
     BOOL _swapABXY;
-    // IssaLink v2: car mode, gyro, sensitivity
+    // IssaLink v3: car mode, sensitivity
     CALayer* _toggleLayer; CALayer* _gasLayer; CALayer* _brakeLayer;
-    CALayer* _handLayer; CALayer* _shootLayer; CALayer* _gyroLayer;
+    CALayer* _handLayer; CALayer* _shootLayer; CALayer* _keyboardLayer;
     UITouch* _gasTouch; UITouch* _brakeTouch; UITouch* _handTouch; UITouch* _shootTouch;
-    BOOL _carMode; BOOL _gyroOn;
-    CMMotionManager* _motion; NSTimer* _gyroTimer;
-    UIView* _issaPanel; UISlider* _gyroSlider; UISlider* _stickSlider;
+    BOOL _carMode;
+    UIView* _issaPanel; UISlider* _stickSlider;
 }
 
 static const float EDGE_WIDTH = .05;
@@ -170,7 +168,7 @@ static float L3_Y;
     _rightStick = [CALayer layer];
     _wheelLayer = [CALayer layer];
     _toggleLayer = [CALayer layer]; _gasLayer = [CALayer layer]; _brakeLayer = [CALayer layer];
-    _handLayer = [CALayer layer]; _shootLayer = [CALayer layer]; _gyroLayer = [CALayer layer];
+    _handLayer = [CALayer layer]; _shootLayer = [CALayer layer]; _keyboardLayer = [CALayer layer];
     _carMode = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaCarMode"];
     
     return self;
@@ -427,7 +425,7 @@ static float L3_Y;
         @"Start": _startButton, @"Select": _selectButton,
         @"Wheel": _wheelLayer,
         @"Toggle": _toggleLayer, @"Gas": _gasLayer, @"Brake": _brakeLayer,
-        @"Handbrake": _handLayer, @"Shoot": _shootLayer, @"Gyro": _gyroLayer,
+        @"Handbrake": _handLayer, @"Shoot": _shootLayer, @"Keyboard": _keyboardLayer,
         @"LeftStick": _leftStickBackground, @"RightStick": _rightStickBackground
     };
 }
@@ -455,6 +453,35 @@ static float L3_Y;
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
 
+- (CGPoint) issaStickCenter:(BOOL)left {
+    NSDictionary* e = [self issaLayout][left ? @"LeftStick" : @"RightStick"];
+    CGFloat dx = e ? [e[@"dx"] floatValue] : 0;
+    CGFloat dy = e ? [e[@"dy"] floatValue] : 0;
+    return left ? CGPointMake(LS_CENTER_X + dx, LS_CENTER_Y + dy)
+                : CGPointMake(RS_CENTER_X + dx, RS_CENTER_Y + dy);
+}
+- (void) issaApplyWheelTransform {
+    NSDictionary* entry = [self issaLayout][@"Wheel"];
+    CGFloat us = entry ? [entry[@"scale"] floatValue] : 1.0;
+    if (us < 0.5) us = 0.5; if (us > 2.5) us = 2.5;
+    CGFloat total = 1.35 * us;
+    _wheelLayer.transform = CATransform3DConcat(
+        CATransform3DMakeRotation(_wheelAngle, 0, 0, 1),
+        CATransform3DMakeScale(total, total, 1.0));
+}
+- (void) issaSetEditMode:(BOOL)edit {
+    _issaEditMode = edit;
+    [self issaShowPanel:edit];
+    if (!edit) [self issaSaveLayout];
+    [self updateControls];
+}
+- (BOOL) issaCarMode { return _carMode; }
+- (void) issaSetCarMode:(BOOL)car {
+    _carMode = car;
+    [[NSUserDefaults standardUserDefaults] setBool:car forKey:@"IssaCarMode"];
+    _wheelAngle = 0;
+    [self updateControls];
+}
 - (void) applyIssaControlScale {
     const CGFloat issaScale = 1.35;
     NSDictionary<NSString*, CALayer*>* named = [self issaNamedLayers];
@@ -515,12 +542,21 @@ static float L3_Y;
             }
         }
     }
-    if (_carMode && !_issaEditMode) {
-        _leftStickBackground.hidden = YES; _leftStick.hidden = YES;
-    }
-    // Car-only controls visible in car mode (or edit mode for arranging)
-    for (CALayer* layer in @[_gasLayer, _brakeLayer, _handLayer, _shootLayer]) {
-        if (!_carMode && !_issaEditMode) layer.hidden = YES;
+    {
+        if (_carMode) {
+            // Car mode: hide ALL foot controls
+            for (CALayer* layer in @[_aButton,_bButton,_xButton,_yButton,
+                 _upButton,_downButton,_leftButton,_rightButton,
+                 _l1Button,_r1Button,_l2Button,_r2Button,_l3Button,_r3Button,
+                 _startButton,_selectButton,
+                 _leftStickBackground,_leftStick,_rightStickBackground,_rightStick])
+                layer.hidden = YES;
+        } else {
+            // Foot mode: hide car controls
+            _wheelLayer.hidden = YES;
+            for (CALayer* layer in @[_gasLayer,_brakeLayer,_handLayer,_shootLayer])
+                layer.hidden = YES;
+        }
     }
 }
 
@@ -626,9 +662,8 @@ static float L3_Y;
     [self issaPlace:_toggleLayer
                 img:[self issaLabelImage:(_carMode ? @"🚗 سيارة" : @"🚶 رجل") w:110 h:52 color:neon]
                  cx:ox + W * 0.5 cy:oy + H * 0.10];
-    [self issaPlace:_gyroLayer
-                img:[self issaLabelImage:(_gyroOn ? @"Gyro ✓" : @"Gyro") w:96 h:52
-                                   color:(_gyroOn ? [UIColor greenColor] : neon)]
+    [self issaPlace:_keyboardLayer
+                img:[self issaLabelImage:@"⌨️" w:76 h:52 color:neon]
                  cx:ox + W * 0.5 cy:oy + H * 0.22];
     [self issaPlace:_gasLayer img:[self issaLabelImage:@"بنزين" w:92 h:130 color:[UIColor greenColor]]
                  cx:ox + W * 0.93 cy:oy + H * 0.78];
@@ -640,17 +675,12 @@ static float L3_Y;
                  cx:ox + W * 0.70 cy:oy + H * 0.55];
 }
 - (void) hideIssaControls {
-    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _gyroLayer])
+    for (CALayer* l in @[_toggleLayer, _gasLayer, _brakeLayer, _handLayer, _shootLayer, _keyboardLayer])
         [l removeFromSuperlayer];
-    [self issaStopGyro];
 }
 - (float) issaStickSens {
     float v = [[NSUserDefaults standardUserDefaults] floatForKey:@"IssaStickSens"];
     return v > 0 ? v : 1.4f;
-}
-- (float) issaGyroSens {
-    float v = [[NSUserDefaults standardUserDefaults] floatForKey:@"IssaGyroSens"];
-    return v > 0 ? v : 2.2f;
 }
 - (float) issaSmoothStick:(float)v {
     if (fabsf(v) < 0.04f) return 0;
@@ -658,88 +688,32 @@ static float L3_Y;
     if (out > 1) out = 1; if (out < -1) out = -1;
     return out;
 }
-- (void) issaStartGyro {
-    if (_motion == nil) _motion = [[CMMotionManager alloc] init];
-    if (!_motion.deviceMotionAvailable) return;
-    _motion.deviceMotionUpdateInterval = 1.0 / 60.0;
-    [_motion startDeviceMotionUpdates];
-    _gyroTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 60.0 repeats:YES
-        block:^(NSTimer* t) {
-            if (!self->_gyroOn || self->_rsTouch != nil) return;
-            CMDeviceMotion* dm = self->_motion.deviceMotion;
-            if (dm == nil) return;
-            float sens = [self issaGyroSens];
-            float x = -dm.rotationRate.y * sens * 0.45f;
-            float y = -dm.rotationRate.x * sens * 0.45f;
-            if (x > 1) x = 1; if (x < -1) x = -1;
-            if (y > 1) y = 1; if (y < -1) y = -1;
-            if (fabsf(x) < 0.03f) x = 0;
-            if (fabsf(y) < 0.03f) y = 0;
-            [self->_controllerSupport updateRightStick:self->_controller
-                                                     x:0x7FFE * x y:0x7FFE * y];
-            [self->_controllerSupport updateFinished:self->_controller];
-        }];
-}
-- (void) issaStopGyro {
-    [_gyroTimer invalidate]; _gyroTimer = nil;
-    [_motion stopDeviceMotionUpdates];
-    if (_gyroOn) {
-        [_controllerSupport updateRightStick:_controller x:0 y:0];
-        [_controllerSupport updateFinished:_controller];
-    }
-}
 - (void) issaShowPanel:(BOOL)show {
     if (!show) { [_issaPanel removeFromSuperview]; _issaPanel = nil; return; }
     if (_issaPanel != nil) return;
     CGFloat w = MIN(_view.bounds.size.width - 40, 420);
     _issaPanel = [[UIView alloc] initWithFrame:CGRectMake(
-        (_view.bounds.size.width - w) / 2, 12, w, 118)];
+        (_view.bounds.size.width - w) / 2, 100, w, 66)];
     _issaPanel.backgroundColor = [UIColor colorWithRed:0.02 green:0.08 blue:0.22 alpha:0.92];
     _issaPanel.layer.cornerRadius = 14;
     _issaPanel.layer.borderColor = [UIColor cyanColor].CGColor;
     _issaPanel.layer.borderWidth = 2;
-    UILabel* l1 = [[UILabel alloc] initWithFrame:CGRectMake(12, 6, w - 24, 22)];
-    l1.text = @"حساسية الجايروسكوب (تصويب)"; l1.textColor = [UIColor whiteColor];
-    l1.font = [UIFont boldSystemFontOfSize:15]; l1.textAlignment = NSTextAlignmentCenter;
-    _gyroSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 30, w - 32, 28)];
-    _gyroSlider.minimumValue = 0.5; _gyroSlider.maximumValue = 4.0;
-    _gyroSlider.value = [self issaGyroSens];
-    [_gyroSlider addTarget:self action:@selector(issaGyroSliderChanged:)
-          forControlEvents:UIControlEventValueChanged];
-    UILabel* l2 = [[UILabel alloc] initWithFrame:CGRectMake(12, 60, w - 24, 22)];
+    UILabel* l2 = [[UILabel alloc] initWithFrame:CGRectMake(12, 6, w - 24, 22)];
     l2.text = @"حساسية العصاية الشمال (مشي)"; l2.textColor = [UIColor whiteColor];
     l2.font = [UIFont boldSystemFontOfSize:15]; l2.textAlignment = NSTextAlignmentCenter;
-    _stickSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 84, w - 32, 28)];
+    _stickSlider = [[UISlider alloc] initWithFrame:CGRectMake(16, 30, w - 32, 28)];
     _stickSlider.minimumValue = 0.5; _stickSlider.maximumValue = 2.5;
     _stickSlider.value = [self issaStickSens];
     [_stickSlider addTarget:self action:@selector(issaStickSliderChanged:)
            forControlEvents:UIControlEventValueChanged];
-    [_issaPanel addSubview:l1]; [_issaPanel addSubview:_gyroSlider];
     [_issaPanel addSubview:l2]; [_issaPanel addSubview:_stickSlider];
     [_view addSubview:_issaPanel];
-}
-- (void) issaGyroSliderChanged:(UISlider*)sender {
-    [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaGyroSens"];
 }
 - (void) issaStickSliderChanged:(UISlider*)sender {
     [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:@"IssaStickSens"];
 }
 
 - (BOOL) issaHandleEditTouchDown:(NSSet*)touches {
-    for (UITouch* touch in touches) {
-        if (touch.tapCount >= 3) {
-            _issaEditMode = !_issaEditMode;
-            [self issaShowPanel:_issaEditMode];
-            if (!_issaEditMode) {
-                [self issaSaveLayout];
-            }
-            _issaEditLayer = nil;
-            _issaEditName = nil;
-            _issaEditTouches = [[NSMutableSet alloc] init];
-            [self updateControls];
-            return YES;
-        }
-    }
     if (!_issaEditMode) {
         return NO;
     }
@@ -1134,21 +1108,23 @@ static float L3_Y;
         if (_wheelAngle < -maxAngle) _wheelAngle = -maxAngle;
         [CATransaction begin];
         [CATransaction setDisableActions:YES];
-        [self applyIssaControlScale];
+        [self issaApplyWheelTransform];
         [CATransaction commit];
         [self issaUpdateWheelSteering];
         return YES;
     }
     BOOL updated = false;
     BOOL buttonTouch = false;
-    float rsMaxX = RS_CENTER_X + STICK_OUTER_SIZE / 2;
-    float rsMaxY = RS_CENTER_Y + STICK_OUTER_SIZE / 2;
-    float rsMinX = RS_CENTER_X - STICK_OUTER_SIZE / 2;
-    float rsMinY = RS_CENTER_Y - STICK_OUTER_SIZE / 2;
-    float lsMaxX = LS_CENTER_X + STICK_OUTER_SIZE / 2;
-    float lsMaxY = LS_CENTER_Y + STICK_OUTER_SIZE / 2;
-    float lsMinX = LS_CENTER_X - STICK_OUTER_SIZE / 2;
-    float lsMinY = LS_CENTER_Y - STICK_OUTER_SIZE / 2;
+    CGPoint lsC = [self issaStickCenter:YES];
+    CGPoint rsC = [self issaStickCenter:NO];
+    float rsMaxX = rsC.x + STICK_OUTER_SIZE / 2;
+    float rsMaxY = rsC.y + STICK_OUTER_SIZE / 2;
+    float rsMinX = rsC.x - STICK_OUTER_SIZE / 2;
+    float rsMinY = rsC.y - STICK_OUTER_SIZE / 2;
+    float lsMaxX = lsC.x + STICK_OUTER_SIZE / 2;
+    float lsMaxY = lsC.y + STICK_OUTER_SIZE / 2;
+    float lsMinX = lsC.x - STICK_OUTER_SIZE / 2;
+    float lsMinY = lsC.y - STICK_OUTER_SIZE / 2;
     
     for (UITouch* touch in touches) {
         CGPoint touchLocation = [touch locationInView:_view];
@@ -1162,8 +1138,8 @@ static float L3_Y;
             
             _leftStick.frame = CGRectMake(xLoc - STICK_INNER_SIZE / 2, yLoc - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE);
             
-            float xStickVal = (xLoc - LS_CENTER_X) / (lsMaxX - LS_CENTER_X);
-            float yStickVal = (yLoc - LS_CENTER_Y) / (lsMaxY - LS_CENTER_Y);
+            float xStickVal = (xLoc - lsC.x) / (lsMaxX - lsC.x);
+            float yStickVal = (yLoc - lsC.y) / (lsMaxY - lsC.y);
             xStickVal = [self issaSmoothStick:xStickVal];
             yStickVal = [self issaSmoothStick:yStickVal];
             
@@ -1178,8 +1154,8 @@ static float L3_Y;
             
             _rightStick.frame = CGRectMake(xLoc - STICK_INNER_SIZE / 2, yLoc - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE);
             
-            float xStickVal = (xLoc - RS_CENTER_X) / (rsMaxX - RS_CENTER_X);
-            float yStickVal = (yLoc - RS_CENTER_Y) / (rsMaxY - RS_CENTER_Y);
+            float xStickVal = (xLoc - rsC.x) / (rsMaxX - rsC.x);
+            float yStickVal = (yLoc - rsC.y) / (rsMaxY - rsC.y);
             
             if (fabsf(xStickVal) < STICK_DEAD_ZONE) xStickVal = 0;
             if (fabsf(yStickVal) < STICK_DEAD_ZONE) yStickVal = 0;
@@ -1257,10 +1233,9 @@ static float L3_Y;
             [self updateControls];
             return YES;
         }
-        if (_gyroLayer.superlayer != nil && [_gyroLayer.presentationLayer hitTest:point]) {
-            _gyroOn = !_gyroOn;
-            if (_gyroOn) [self issaStartGyro]; else [self issaStopGyro];
-            [self updateControls];
+        if (_keyboardLayer.superlayer != nil && !_keyboardLayer.hidden &&
+            [_keyboardLayer.presentationLayer hitTest:point]) {
+            if (self.issaKeyboardHandler) self.issaKeyboardHandler();
             return YES;
         }
         if (_carMode && _gasLayer.superlayer != nil && [_gasLayer.presentationLayer hitTest:point]) {
@@ -1291,63 +1266,63 @@ static float L3_Y;
     for (UITouch* touch in touches) {
         CGPoint touchLocation = [touch locationInView:_view];
         
-        if (_aButton.superlayer != nil && [_aButton.presentationLayer hitTest:touchLocation]) {
+        if (_aButton.superlayer != nil && !_aButton.hidden && [_aButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:A_FLAG];
             _aTouch = touch;
             updated = true;
-        } else if (_bButton.superlayer != nil && [_bButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_bButton.superlayer != nil && !_bButton.hidden && [_bButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:B_FLAG];
             _bTouch = touch;
             updated = true;
-        } else if (_xButton.superlayer != nil && [_xButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_xButton.superlayer != nil && !_xButton.hidden && [_xButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:X_FLAG];
             _xTouch = touch;
             updated = true;
-        } else if (_yButton.superlayer != nil && [_yButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_yButton.superlayer != nil && !_yButton.hidden && [_yButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:Y_FLAG];
             _yTouch = touch;
             updated = true;
-        } else if (_upButton.superlayer != nil && [_upButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_upButton.superlayer != nil && !_upButton.hidden && [_upButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:UP_FLAG];
             _dpadTouch = touch;
             updated = true;
-        } else if (_downButton.superlayer != nil && [_downButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_downButton.superlayer != nil && !_downButton.hidden && [_downButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:DOWN_FLAG];
             _dpadTouch = touch;
             updated = true;
-        } else if (_leftButton.superlayer != nil && [_leftButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_leftButton.superlayer != nil && !_leftButton.hidden && [_leftButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:LEFT_FLAG];
             _dpadTouch = touch;
             updated = true;
-        } else if (_rightButton.superlayer != nil && [_rightButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_rightButton.superlayer != nil && !_rightButton.hidden && [_rightButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:RIGHT_FLAG];
             _dpadTouch = touch;
             updated = true;
-        } else if (_startButton.superlayer != nil && [_startButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_startButton.superlayer != nil && !_startButton.hidden && [_startButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:PLAY_FLAG];
             _startTouch = touch;
             updated = true;
-        } else if (_selectButton.superlayer != nil && [_selectButton.presentationLayer hitTest:touchLocation]) {
+        } else if (_selectButton.superlayer != nil && !_selectButton.hidden && [_selectButton.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:BACK_FLAG];
             _selectTouch = touch;
             updated = true;
-        } else if (_l1Button.superlayer != nil && [_l1Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_l1Button.superlayer != nil && !_l1Button.hidden && [_l1Button.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:LB_FLAG];
             _l1Touch = touch;
             updated = true;
-        } else if (_r1Button.superlayer != nil && [_r1Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_r1Button.superlayer != nil && !_r1Button.hidden && [_r1Button.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport setButtonFlag:_controller flags:RB_FLAG];
             _r1Touch = touch;
             updated = true;
-        } else if (_l2Button.superlayer != nil && [_l2Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_l2Button.superlayer != nil && !_l2Button.hidden && [_l2Button.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport updateLeftTrigger:_controller left:0xFF];
             _l2Touch = touch;
             updated = true;
-        } else if (_r2Button.superlayer != nil && [_r2Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_r2Button.superlayer != nil && !_r2Button.hidden && [_r2Button.presentationLayer hitTest:touchLocation]) {
             [_controllerSupport updateRightTrigger:_controller right:0xFF];
             _r2Touch = touch;
             updated = true;
-        } else if (_l3Button.superlayer != nil && [_l3Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_l3Button.superlayer != nil && !_l3Button.hidden && [_l3Button.presentationLayer hitTest:touchLocation]) {
             if (l3Set) {
                 [_controllerSupport clearButtonFlag:_controller flags:LS_CLK_FLAG];
                 _l3Button.borderWidth = 0.0f;
@@ -1358,7 +1333,7 @@ static float L3_Y;
             l3Set = !l3Set;
             _l3Touch = touch;
             updated = true;
-        } else if (_r3Button.superlayer != nil && [_r3Button.presentationLayer hitTest:touchLocation]) {
+        } else if (_r3Button.superlayer != nil && !_r3Button.hidden && [_r3Button.presentationLayer hitTest:touchLocation]) {
             if (r3Set) {
                 [_controllerSupport clearButtonFlag:_controller flags:RS_CLK_FLAG];
                 _r3Button.borderWidth = 0.0f;
@@ -1369,7 +1344,7 @@ static float L3_Y;
             r3Set = !r3Set;
             _r3Touch = touch;
             updated = true;
-        } else if (_leftStick.superlayer != nil && [_leftStick.presentationLayer hitTest:touchLocation]) {
+        } else if (_leftStick.superlayer != nil && !_leftStick.hidden && [_leftStick.presentationLayer hitTest:touchLocation]) {
             if (l3TouchStart != nil) {
                 // Find elapsed time and convert to milliseconds
                 // Use (-) modifier to conversion since receiver is earlier than now
@@ -1381,7 +1356,7 @@ static float L3_Y;
             }
             _lsTouch = touch;
             stickTouch = true;
-        } else if (_rightStick.superlayer != nil && [_rightStick.presentationLayer hitTest:touchLocation]) {
+        } else if (_rightStick.superlayer != nil && !_rightStick.hidden && [_rightStick.presentationLayer hitTest:touchLocation]) {
             if (r3TouchStart != nil) {
                 // Find elapsed time and convert to milliseconds
                 // Use (-) modifier to conversion since receiver is earlier than now
@@ -1421,7 +1396,7 @@ static float L3_Y;
     if (_wheelTouch != nil && [touches containsObject:_wheelTouch]) {
         _wheelTouch = nil;
         _wheelAngle = 0;
-        [self applyIssaControlScale];
+        [self issaApplyWheelTransform];
         [self issaUpdateWheelSteering];
         return YES;
     }
@@ -1474,14 +1449,14 @@ static float L3_Y;
             _r2Touch = nil;
             updated = true;
         } else if (touch == _lsTouch) {
-            _leftStick.frame = CGRectMake(LS_CENTER_X - STICK_INNER_SIZE / 2, LS_CENTER_Y - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE);
+            { CGPoint c = [self issaStickCenter:YES]; _leftStick.frame = CGRectMake(c.x - STICK_INNER_SIZE / 2, c.y - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE); }
             [_controllerSupport updateLeftStick:_controller x:0 y:0];
             [_controllerSupport clearButtonFlag:_controller flags:LS_CLK_FLAG];
             l3TouchStart = [NSDate date];
             _lsTouch = nil;
             updated = true;
         } else if (touch == _rsTouch) {
-            _rightStick.frame = CGRectMake(RS_CENTER_X - STICK_INNER_SIZE / 2, RS_CENTER_Y - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE);
+            { CGPoint c = [self issaStickCenter:NO]; _rightStick.frame = CGRectMake(c.x - STICK_INNER_SIZE / 2, c.y - STICK_INNER_SIZE / 2, STICK_INNER_SIZE, STICK_INNER_SIZE); }
             [_controllerSupport updateRightStick:_controller x:0 y:0];
             [_controllerSupport clearButtonFlag:_controller flags:RS_CLK_FLAG];
             r3TouchStart = [NSDate date];

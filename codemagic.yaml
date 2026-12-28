@@ -18,6 +18,8 @@ workflows:
       - name: Apply IssaLink modifications
         script: |
           cp mods/Limelight/Input/OnScreenControls.m moonlight/Limelight/Input/OnScreenControls.m
+          cp mods/Limelight/Input/OnScreenControls.h moonlight/Limelight/Input/OnScreenControls.h
+          cp mods/Limelight/Input/StreamView.m moonlight/Limelight/Input/StreamView.m
           cp mods/Limelight/Limelight-Info.plist moonlight/Limelight/Limelight-Info.plist
           cp mods/Limelight/ViewControllers/MainFrameViewController.m moonlight/Limelight/ViewControllers/MainFrameViewController.m
           cp "mods/Launch Screen.xib" "moonlight/Launch Screen.xib"
