@@ -28,6 +28,7 @@ workflows:
           find moonlight/Limelight/Images.xcassets -name '*.b64' -delete
           sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = "[^"]*";/PRODUCT_BUNDLE_IDENTIFIER = "com.issa.issalink";/g' moonlight/Moonlight.xcodeproj/project.pbxproj
           grep -c 'com.issa.issalink' moonlight/Moonlight.xcodeproj/project.pbxproj
+          python3 mods/patch_pairing.py moonlight
       - name: Download dependencies
         script: |
           cd moonlight
