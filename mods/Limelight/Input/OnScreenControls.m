@@ -632,7 +632,7 @@ static float L3_Y;
 }
 
 - (void) issaUpdateWheelSteering {
-    const CGFloat maxAngle = 2.007; // 115 degrees each way = 230 total
+    const CGFloat maxAngle = 3.14159; // 180 each way = 360 total
     CGFloat value = _wheelAngle / maxAngle;
     if (value > 1) value = 1;
     if (value < -1) value = -1;
@@ -1175,7 +1175,7 @@ static float L3_Y;
         while (delta < -M_PI) delta += 2 * M_PI;
         _wheelLastTouchAngle = angle;
         _wheelAngle += delta;
-        const CGFloat maxAngle = 2.007;
+        const CGFloat maxAngle = 3.14159; // 180 each way = 360 total
         if (_wheelAngle > maxAngle) _wheelAngle = maxAngle;
         if (_wheelAngle < -maxAngle) _wheelAngle = -maxAngle;
         [CATransaction begin];
