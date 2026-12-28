@@ -93,6 +93,7 @@
     CALayer* _handLayer; CALayer* _shootLayer; CALayer* _keyboardLayer;
     CALayer* _radioLayer; CALayer* _weaponLayer; CALayer* _exitLayer;
     CALayer* _cameraLayer; CALayer* _gyroLayer;
+    CALayer* _gasFill; CALayer* _brakeFill;
     UITouch* _gasTouch; UITouch* _brakeTouch; UITouch* _handTouch; UITouch* _shootTouch;
     UITouch* _radioTouch; UITouch* _weaponTouch; UITouch* _exitTouch;
     UITouch* _cameraTouch; CGPoint _cameraStart; CMMotionManager* _motion; BOOL _gyroOn; NSDate* _weaponDownAt; NSTimer* _radioTimer;
@@ -176,6 +177,10 @@ static float L3_Y;
     _handLayer = [CALayer layer]; _shootLayer = [CALayer layer]; _keyboardLayer = [CALayer layer];
     _radioLayer = [CALayer layer]; _weaponLayer = [CALayer layer]; _exitLayer = [CALayer layer];
     _cameraLayer = [CALayer layer]; _gyroLayer = [CALayer layer];
+    _gasFill = [CALayer layer]; _brakeFill = [CALayer layer];
+    _gasFill.backgroundColor = [UIColor colorWithRed:0.1 green:0.9 blue:0.2 alpha:0.75].CGColor;
+    _brakeFill.backgroundColor = [UIColor colorWithRed:0.95 green:0.15 blue:0.15 alpha:0.75].CGColor;
+    [_gasLayer addSublayer:_gasFill]; [_brakeLayer addSublayer:_brakeFill];
     _gyroOn = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaGyroOn"];
     _carMode = [[NSUserDefaults standardUserDefaults] boolForKey:@"IssaCarMode"];
     
@@ -1167,6 +1172,7 @@ static float L3_Y;
     if ([self issaHandleEditTouchMoved:touches]) {
         return YES;
     }
+    if (anyHandled && _wheelTouch == nil) return YES;
     if (_wheelTouch != nil && [touches containsObject:_wheelTouch]) {
         CGPoint point = [_wheelTouch locationInView:_view];
         CGFloat angle = [self issaAngleOfPoint:point aroundCenter:_wheelLayer.position];
@@ -1185,6 +1191,18 @@ static float L3_Y;
         [self issaUpdateWheelSteering];
         return YES;
     }
+    BOOL pedalMoved = NO;
+    if (_gasTouch != nil && [touches containsObject:_gasTouch]) {
+        float gv=[self issaPedalValue:_gasLayer point:[_gasTouch locationInView:_view]];
+        [_controllerSupport updateRightTrigger:_controller right:(uint8_t)(0xFF*gv)];
+        [self issaPedalFill:_gasFill pedal:_gasLayer value:gv]; pedalMoved = YES;
+    }
+    if (_brakeTouch != nil && [touches containsObject:_brakeTouch]) {
+        float bv=[self issaPedalValue:_brakeLayer point:[_brakeTouch locationInView:_view]];
+        [_controllerSupport updateLeftTrigger:_controller left:(uint8_t)(0xFF*bv)];
+        [self issaPedalFill:_brakeFill pedal:_brakeLayer value:bv]; pedalMoved = YES;
+    }
+    if (pedalMoved) { [_controllerSupport updateFinished:_controller]; }
     if (_cameraTouch != nil && [touches containsObject:_cameraTouch]) {
         CGPoint point = [_cameraTouch locationInView:_view];
         float sx = (point.x - _cameraStart.x) / 70.0f;
@@ -1302,6 +1320,22 @@ static float L3_Y;
     return updated || buttonTouch;
 }
 
+- (float) issaPedalValue:(CALayer*)layer point:(CGPoint)point {
+    CGRect f = layer.presentationLayer ? layer.presentationLayer.frame : layer.frame;
+    if (f.size.height <= 0) return 1.0f;
+    float v = (CGRectGetMaxY(f) - point.y) / f.size.height;
+    // bottom = light, top = full; keep a minimum so any press moves
+    v = 0.15f + 0.85f * v;
+    if (v < 0.1f) v = 0.1f; if (v > 1.0f) v = 1.0f;
+    return v;
+}
+- (void) issaPedalFill:(CALayer*)fill pedal:(CALayer*)pedal value:(float)v {
+    CGFloat w = pedal.bounds.size.width, h = pedal.bounds.size.height;
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    fill.frame = CGRectMake(4, h - 4 - (h - 8) * v, w - 8, (h - 8) * v);
+    fill.cornerRadius = 10;
+    [CATransaction commit];
+}
 - (void) issaRadioPulse:(NSTimer*)timer {
     if (_radioTouch == nil) { [timer invalidate]; return; }
     [_controllerSupport clearButtonFlag:_controller flags:LEFT_FLAG];
@@ -1340,11 +1374,11 @@ static float L3_Y;
             [self issaGyroApply:!_gyroOn]; return YES;
         }
         if (_carMode && _gasLayer.superlayer != nil && [_gasLayer.presentationLayer hitTest:point]) {
-            [_controllerSupport updateRightTrigger:_controller right:0xFF];
+            float gv=[self issaPedalValue:_gasLayer point:point]; [_controllerSupport updateRightTrigger:_controller right:(uint8_t)(0xFF*gv)]; [self issaPedalFill:_gasFill pedal:_gasLayer value:gv];
             _gasTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
         }
         if (_carMode && _brakeLayer.superlayer != nil && [_brakeLayer.presentationLayer hitTest:point]) {
-            [_controllerSupport updateLeftTrigger:_controller left:0xFF];
+            float bv=[self issaPedalValue:_brakeLayer point:point]; [_controllerSupport updateLeftTrigger:_controller left:(uint8_t)(0xFF*bv)]; [self issaPedalFill:_brakeFill pedal:_brakeLayer value:bv];
             _brakeTouch = touch; [_controllerSupport updateFinished:_controller]; return YES;
         }
         if (_carMode && _handLayer.superlayer != nil && [_handLayer.presentationLayer hitTest:point]) {
@@ -1501,10 +1535,11 @@ static float L3_Y;
     if ([self issaHandleEditTouchUp:touches]) {
         return YES;
     }
+    BOOL anyHandled = NO;
     for (UITouch* touch in touches) {
         BOOL handled = YES;
-        if (touch == _gasTouch) { [_controllerSupport updateRightTrigger:_controller right:0]; _gasTouch = nil; }
-        else if (touch == _brakeTouch) { [_controllerSupport updateLeftTrigger:_controller left:0]; _brakeTouch = nil; }
+        if (touch == _gasTouch) { [_controllerSupport updateRightTrigger:_controller right:0]; [self issaPedalFill:_gasFill pedal:_gasLayer value:0]; _gasTouch = nil; }
+        else if (touch == _brakeTouch) { [_controllerSupport updateLeftTrigger:_controller left:0]; [self issaPedalFill:_brakeFill pedal:_brakeLayer value:0]; _brakeTouch = nil; }
         else if (touch == _handTouch) { [_controllerSupport clearButtonFlag:_controller flags:A_FLAG]; _handTouch = nil; }
         else if (touch == _shootTouch) { [_controllerSupport clearButtonFlag:_controller flags:RB_FLAG]; _shootTouch = nil; }
         else if (touch == _cameraTouch) { [_controllerSupport updateRightStick:_controller x:0 y:0]; _cameraTouch = nil; }
@@ -1524,7 +1559,7 @@ static float L3_Y;
             }
         }
         else handled = NO;
-        if (handled) { [_controllerSupport updateFinished:_controller]; return YES; }
+        if (handled) { anyHandled = YES; [_controllerSupport updateFinished:_controller]; }
     }
     if (_wheelTouch != nil && [touches containsObject:_wheelTouch]) {
         _wheelTouch = nil;
