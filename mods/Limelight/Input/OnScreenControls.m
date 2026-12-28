@@ -1535,7 +1535,6 @@ static float L3_Y;
         return YES;
     }
     BOOL anyHandled = NO;
-    BOOL anyHandled = NO;
     for (UITouch* touch in touches) {
         BOOL handled = YES;
         if (touch == _gasTouch) { [_controllerSupport updateRightTrigger:_controller right:0]; [self issaPedalFill:_gasFill pedal:_gasLayer value:0]; _gasTouch = nil; }
