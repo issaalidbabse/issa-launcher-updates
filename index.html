@@ -3644,7 +3644,7 @@ function netTick(dt){
   rp.g.rotation.y+=dh*k})}
 
 // ===== in-game updates: version check against version.json, changelog, reload =====
-const GAME_VERSION='1.43.0',GAME_BUILD='29/12/2026';
+const GAME_VERSION='1.44.0',GAME_BUILD='29/12/2026';
 const UPD_KEY='issaCarGameUpdateV1';
 let updLatest=null,updBusy=false;
 function updPrefs(){try{return JSON.parse(localStorage.getItem(UPD_KEY))||{}}catch(e){return{}}}
