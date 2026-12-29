@@ -224,6 +224,10 @@ function applyCar(id,announce=true){const c=CARS.find(x=>x.id===id)||CARS[0];S.c
    if(ud.cabinKits){for(const k in ud.cabinKits)ud.cabinKits[k].visible=(k===cat);
     if(ud.cabinKits.pickup)ud.cabinKits.pickup.visible=c.id==='pickup';
     if(ud.cabinKits.roadster)ud.cabinKits.roadster.visible=c.id==='roadster'}}
+   if(ud.modelKits){const MKMAP={v8sedan:'sportQuad',mcs:'sportQuad',mcoupe:'sportQuad',musclesedan:'sportQuad',grandcoupe:'sportQuad',superit:'sportQuad',flatcoupe:'sportQuad',coupe:'sportQuad',luxsedan:'luxChrome',diesel:'luxChrome',issa330:'owner330',hatchgt:'gtiTrim',hatchr:'gtiTrim',gti2020:'gtiTrim',gti2019:'gtiTrim',gti2015:'gtiTrim',gti2008:'gtiTrim',boxyjeep:'offroadPro',pickup:'offroadPro',luxsuv:'offroadPro',suv:'offroadPro',suvcoupe:'offroadPro',ev:'evAero'};
+    const mk=MKMAP[c.id]||'';
+    for(const k in ud.modelKits)ud.modelKits[k].visible=(k===mk);
+    if(ud.wheels)ud.wheels.forEach(wg=>wg.children.forEach(ch=>{if(ch.name==='evCover')ch.visible=c.id==='ev'}))}
   const cc=$('carColor');if(cc)cc.value='#'+c.color.toString(16).padStart(6,'0')}
  if(announce)msg('🚙 صرت تسوق: '+c.name+(c.electric?' — اشحنها بمحطة الشحن ⚡':''));
  saveGame()}
@@ -777,7 +781,133 @@ function makeCar(color,isPolice=false,isTraffic=false){
    m.position.set(0,.95,-1.8);m.visible=false;g.add(m);smoke.push(m)}
   dmgVis={dents,scratches,crack,smoke,smokeT:0};
  }
- g.userData={kits,roof,rearGlass,cabin,paint,glassMat,rimMat,wheels,rimStyleGroups,decals,hl,hr,tailMat,headMat,sigMatL,sigMatR,plate,bodyText,flag,spoiler,beams,lightbar,doors,windows3d,hoodP,trunkP,sunroof,wipers,mirrors,leatherMat,ambientMat,gaugeMat,steerWheel,wheelStripe,screenMat,cabinKits,dmgVis,body,hood,trunk};
+
+ // ---- sculpted detail + per-model trim (player car only, keeps traffic light) ----
+ const modelKits={};
+ if(!isPolice&&!isTraffic){
+  const chromeD=new THREE.MeshStandardMaterial({color:0xd7dde6,metalness:1,roughness:.16,envMapIntensity:1.9});
+  const blackD=new THREE.MeshStandardMaterial({color:0x111827,roughness:.55,metalness:.3});
+  const carbonD=new THREE.MeshStandardMaterial({color:0x1a1d23,roughness:.35,metalness:.65});
+  const redD=new THREE.MeshStandardMaterial({color:0xdc2626,roughness:.4,emissive:0x7f1d1d,emissiveIntensity:.5});
+  const blueD=new THREE.MeshStandardMaterial({color:0x2563eb,roughness:.35,emissive:0x1d4ed8,emissiveIntensity:.55});
+  // fender haunches: rounded paint volumes over each wheel, less box-like silhouette
+  [[-.88,-1.55],[.88,-1.55],[-.88,1.55],[.88,1.55]].forEach(([x,z])=>{
+   const h=new THREE.Mesh(new THREE.SphereGeometry(.46,20,14),paint);
+   h.scale.set(.42,.62,1.55);h.position.set(x,.62,z);h.castShadow=true;g.add(h)});
+  // shoulder crease + lower door sculpt lines both sides
+  [-1,1].forEach(sd=>{
+   const cr=box(.025,.035,3.55,chromeD,sd*.955,.86,.08,g,false);cr.rotation.x=sd*0;cr.rotation.z=0;
+   box(.02,.03,3.3,blackD,sd*.95,.34,.08,g,false);
+   // door shut lines (front + rear doors)
+   [-.8,.38,1.42].forEach(z=>box(.02,.62,.025,blackD,sd*.952,.68,z,g,false));
+   // side indicator repeater on front fender
+   box(.03,.06,.2,new THREE.MeshStandardMaterial({color:0x92400e,emissive:0xff9500,emissiveIntensity:.7}),sd*.96,.8,-1.02,g,false)});
+  // fuel flap on right rear fender
+  const flap=new THREE.Mesh(new THREE.CircleGeometry(.11,24),paint);
+  flap.position.set(.958,.78,1.95);flap.rotation.y=Math.PI/2;g.add(flap);
+  const flapRing=new THREE.Mesh(new THREE.TorusGeometry(.11,.012,8,24),blackD);
+  flapRing.position.copy(flap.position);flapRing.rotation.y=Math.PI/2;g.add(flapRing);
+  // front bumper intakes + centre splitter lip + fog lamps
+  [-.62,.62].forEach(x=>{box(.52,.2,.06,blackD,x,.34,-2.5,g,false);
+   const fog=new THREE.Mesh(new THREE.CircleGeometry(.07,18),
+    new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff2cc,emissiveIntensity:1.6}));
+   fog.position.set(x,.34,-2.54);fog.rotation.y=Math.PI;g.add(fog)});
+  box(.85,.16,.06,blackD,0,.3,-2.5,g,false);
+  box(1.86,.06,.3,carbonD,0,.13,-2.48,g,false);
+  // LED daytime-running signature + projector lenses inside headlights
+  [-1,1].forEach(sd=>{
+   const drl=box(.44,.045,.03,new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfe3ff,emissiveIntensity:3.2}),sd*.62,.78,-2.42,g,false);
+   drl.rotation.z=sd*-.12;
+   [-.12,.12].forEach(dx=>{const pr=new THREE.Mesh(new THREE.CylinderGeometry(.055,.065,.05,16),
+     new THREE.MeshStandardMaterial({color:0xdbeafe,emissive:0x93c5fd,emissiveIntensity:2.4,metalness:.8,roughness:.15}));
+    pr.rotation.x=Math.PI/2;pr.position.set(sd*.62+dx,.68,-2.42);g.add(pr)})});
+  // segmented tail-light bars
+  for(let i=0;i<5;i++)box(.24,.05,.03,new THREE.MeshStandardMaterial(
+   {color:0x7f1d1d,emissive:0xff2a2a,emissiveIntensity:2.2}),-.62+i*.31,.84,2.42,g,false);
+  box(1.6,.035,.03,chromeD,0,.7,2.42,g,false); // rear chrome strip
+  // brake discs (rotate with wheel) + red calipers (fixed to body) + sidewall ring
+  const discMat=new THREE.MeshStandardMaterial({color:0xb8c0ca,metalness:1,roughness:.32});
+  wheels.forEach((wg,i)=>{
+   const disc=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.05,24),discMat);
+   disc.rotation.z=Math.PI/2;wg.add(disc);
+   const sx=i%2?1:-1;
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(.31,.014,8,36),
+    new THREE.MeshStandardMaterial({color:0x3f4753,roughness:.8}));
+   ring.rotation.y=Math.PI/2;ring.position.x=sx*.1;wg.add(ring);
+   const cal=box(.09,.17,.11,redD,wg.position.x+sx*.04,.48,wg.position.z-.17,g,false);
+   cal.rotation.x=.5});
+  // ---- richer cabin: bolsters, belts, door cards, switches, pedals, mirror ----
+  [-.42,.42].forEach(x=>{
+   [-1,1].forEach(sd=>{const b=box(.13,.5,.5,leatherMat,x+sd*.3,.78,.02,g,false);b.rotation.z=sd*-.22;
+    const bb=box(.13,.62,.16,leatherMat,x+sd*.3,1.02,.3,g,false);bb.rotation.x=.16;bb.rotation.z=sd*-.18});
+   const belt=box(.07,.66,.02,blackD,x-.12,1.0,.2,g,false);belt.rotation.z=.5;belt.rotation.x=.16;
+   box(.1,.07,.03,redD,x+.24,.68,.22,g,false)}); // belt buckle
+  [-.45,0,.45].forEach(x=>box(.26,.18,.11,leatherMat,x,1.34,1.2,g,false)); // rear headrests
+  box(1.5,.04,1.7,new THREE.MeshStandardMaterial({color:0x2a2f38,roughness:.95}),0,1.36,.22,g,false); // headliner
+  const rvm=box(.34,.11,.03,blackD,0,1.28,-.72,g,false);rvm.rotation.x=-.1; // rear-view mirror
+  box(.3,.08,.015,new THREE.MeshStandardMaterial({color:0xdbeafe,metalness:1,roughness:.05}),0,1.28,-.70,g,false);
+  [-.45,.45].forEach(x=>{const v=box(.5,.03,.22,leatherMat,x,1.33,-.68,g,false);v.rotation.x=.35}); // sun visors
+  [-1,1].forEach(sd=>{ // inner door cards + armrest + pull handle
+   box(.05,.5,1.9,new THREE.MeshStandardMaterial({color:0x1c2129,roughness:.8}),sd*.8,.72,.15,g,false);
+   box(.09,.07,.8,leatherMat,sd*.78,.86,.1,g,false);
+   box(.04,.04,.4,chromeD,sd*.76,.98,-.35,g,false)});
+  // driver door (left): 4 window switches + mirror joystick, as Issa specified
+  for(let i=0;i<4;i++)box(.05,.025,.09,blackD,-.78,.905,-.18+i*.13,g,false);
+  const joy=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),blackD);
+  joy.position.set(-.78,.92,.42);g.add(joy);
+  // pedals + dead pedal + floor mats with blue edge
+  [[-.55,.14],[-.35,.1]].forEach(([x,w])=>{const p=box(w,.22,.03,chromeD,x,.48,-.66,g,false);p.rotation.x=-.5});
+  const dead=box(.16,.3,.03,blackD,-.72,.46,-.64,g,false);dead.rotation.x=-.5;
+  [-.42,.42].forEach(x=>{box(.56,.02,.85,blackD,x,.4,-.3,g,false);
+   box(.56,.025,.04,blueD,x,.4,.1,g,false)});
+  // gear selector with boot + cupholder rings + glovebox seam
+  const boot=new THREE.Mesh(new THREE.CylinderGeometry(.05,.1,.16,14),leatherMat);
+  boot.position.set(0,.99,-.38);g.add(boot);
+  const gknob=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),carbonD);
+  gknob.position.set(0,1.1,-.38);g.add(gknob);
+  [-.14,.14].forEach(dx=>{const cup=new THREE.Mesh(new THREE.TorusGeometry(.07,.016,8,20),blackD);
+   cup.rotation.x=Math.PI/2;cup.position.set(dx,.98,.12);g.add(cup)});
+  box(.62,.02,.02,blackD,.42,.92,-.52,g,false);
+  // steering column shroud
+  const col=box(.16,.14,.3,blackD,-.42,.96,-.6,g,false);col.rotation.x=-.32;
+  // ---- per-model trim kits (toggled in applyCar by model id) ----
+  const MK=name=>{const g2=new THREE.Group();g2.visible=false;g.add(g2);modelKits[name]=g2;return g2};
+  {const k=MK('sportQuad'); // M/CS/V8 shapes: carbon roof, quad exhaust, black mirror caps, side gills
+   box(1.5,.05,1.45,carbonD,0,1.39,.28,k,false);
+   [-.68,-.45,.45,.68].forEach(x=>{const e=cyl(.055,.055,.2,carbonD,x,.3,2.5,k,14);e.rotation.x=Math.PI/2});
+   [-1,1].forEach(sd=>{box(.3,.17,.12,carbonD,sd*1.06,1.03,-.72,k,false);
+    box(.03,.16,.5,blackD,sd*.96,.72,-.95,k,false);
+    box(.035,.05,.34,redD,sd*.965,.72,-.95,k,false)})}
+  {const k=MK('luxChrome'); // executive/diesel: chrome beltline, hood emblem, exhaust surrounds
+   [-1,1].forEach(sd=>box(.03,.05,3.6,chromeD,sd*.955,.95,.05,k,false));
+   const he=new THREE.Mesh(new THREE.CircleGeometry(.07,24),
+    new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true}));
+   he.position.set(0,.95,-2.28);he.rotation.x=-.9;k.add(he);
+   [-.55,.55].forEach(x=>box(.3,.16,.05,chromeD,x,.32,2.5,k,false))}
+  {const k=MK('owner330'); // Issa's own 330: blue pinstripe + fender emblems
+   [-1,1].forEach(sd=>{box(.025,.045,3.5,blueD,sd*.958,.62,.08,k,false);
+    const fe2=new THREE.Mesh(new THREE.CircleGeometry(.09,24),
+     new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true}));
+    fe2.position.set(sd*.965,.82,-1.15);fe2.rotation.y=sd*Math.PI/2;k.add(fe2)})}
+  {const k=MK('gtiTrim'); // hatch generations: honeycomb grille + twin exhaust left
+   for(let i=0;i<7;i++)box(.09,.09,.03,blackD,-.45+i*.15,.5,-2.44,k,false);
+   [-.62,-.42].forEach(x=>{const e=cyl(.06,.06,.2,chromeD,x,.3,2.5,k,14);e.rotation.x=Math.PI/2})}
+  {const k=MK('offroadPro'); // boxy/pickup/lux SUV: skid plate, snorkel, tow hooks
+   const skid=box(1.3,.05,.7,chromeD,0,.16,-2.35,k,false);skid.rotation.x=.35;
+   const sn=cyl(.07,.07,.95,blackD,.98,1.15,-.95,k,12);
+   const snTop=box(.16,.14,.3,blackD,.98,1.66,-1.05,k,false);
+   [-.5,.5].forEach(x=>{const hook=new THREE.Mesh(new THREE.TorusGeometry(.09,.03,8,18,Math.PI),redD);
+    hook.position.set(x,.22,-2.56);hook.rotation.z=Math.PI;k.add(hook)})}
+  {const k=MK('evAero'); // EV: aero wheel covers + flush glowing handles
+   wheels.forEach((wg,i)=>{const sx=i%2?1:-1;
+    const cov=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.04,28),
+     new THREE.MeshStandardMaterial({color:0xe8edf3,metalness:.6,roughness:.3}));
+    cov.rotation.z=Math.PI/2;cov.position.x=sx*.09;wg.add(cov);
+    cov.visible=false;cov.name='evCover'});
+   [-1,1].forEach(sd=>[-.25,.75].forEach(z=>
+    box(.03,.035,.3,blueD,sd*.96,.8,z,k,false)))}
+ }
+ g.userData={kits,roof,rearGlass,cabin,paint,glassMat,rimMat,wheels,rimStyleGroups,decals,hl,hr,tailMat,headMat,sigMatL,sigMatR,plate,bodyText,flag,spoiler,beams,lightbar,doors,windows3d,hoodP,trunkP,sunroof,wipers,mirrors,leatherMat,ambientMat,gaugeMat,steerWheel,wheelStripe,screenMat,cabinKits,modelKits,dmgVis,body,hood,trunk};
  scene.add(g);return g;
 }
 function building(x,z,w,h,d,mat,sign,signBg){
@@ -3644,7 +3774,7 @@ function netTick(dt){
   rp.g.rotation.y+=dh*k})}
 
 // ===== in-game updates: version check against version.json, changelog, reload =====
-const GAME_VERSION='1.44.0',GAME_BUILD='29/12/2026';
+const GAME_VERSION='1.45.0',GAME_BUILD='29/12/2026';
 const UPD_KEY='issaCarGameUpdateV1';
 let updLatest=null,updBusy=false;
 function updPrefs(){try{return JSON.parse(localStorage.getItem(UPD_KEY))||{}}catch(e){return{}}}
