@@ -1,0 +1,7 @@
+# Render (render.com) blueprint: New > Blueprint > pick the repo.
+services:
+  - type: web
+    name: issa-car-game
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz

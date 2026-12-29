@@ -1,0 +1,9 @@
+services:
+  issa-car-game:
+    build: .
+    ports:
+      - "8787:8787"
+    volumes:
+      # Persist house/car ownership + leaderboard across restarts.
+      - ./online/owners.json:/game/online/owners.json
+    restart: unless-stopped

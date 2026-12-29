@@ -1,0 +1,38 @@
+# Codemagic: unsigned IPA Issa signs himself with Sideloadly (like IssaLink).
+# This file MUST stay at the repo root or Codemagic will not find it.
+# The game (index.html + assets/ + vendor/ + packaging/) is the repo root.
+workflows:
+  issa-car-game-ios:
+    name: Issa Car Game iOS (unsigned IPA)
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      node: 20
+      cocoapods: default
+    scripts:
+      - name: Fetch CC0 textures + generate audio/icons (repo is text-only)
+        script: |
+          node packaging/fetch-assets.js
+          python3 -m pip install --quiet numpy scipy pillow
+          python3 packaging/generate-audio.py
+          python3 packaging/generate-icons.py
+      - name: IPA preflight gate (fail fast on known blockers)
+        script: node packaging/preflight.js
+      - name: Install dependencies + sync web bundle
+        script: |
+          cd packaging
+          npm install
+          npm run sync:ios
+      - name: Build unsigned IPA
+        script: |
+          cd packaging/ios/App
+          pod install
+          xcodebuild -workspace App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r IssaCarGame-unsigned.ipa Payload
+    artifacts:
+      - packaging/ios/App/IssaCarGame-unsigned.ipa

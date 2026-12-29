@@ -1,0 +1,88 @@
+{
+ "dependencies": {
+  "@capacitor/android": "^6.0.0",
+  "@capacitor/core": "^6.0.0",
+  "@capacitor/ios": "^6.0.0"
+ },
+ "description": "Issa realistic open-world online car game - web core wrapped for iOS (IPA via Codemagic, sideload with Sideloadly), Android and PC",
+ "devDependencies": {
+  "@capacitor/cli": "^6.0.0",
+  "electron": "^31.0.0",
+  "electron-builder": "^24.13.3"
+ },
+ "name": "issa-car-game",
+ "private": true,
+ "scripts": {
+  "check": "node preflight.js && node --check ../sw.js && node --check electron-main.js",
+  "serve": "python3 -m http.server 8080 --directory ..",
+  "pc": "electron .",
+  "build:www": "node build-www.js",
+  "sync": "node build-www.js && cap sync",
+  "sync:ios": "node build-www.js && cap sync ios",
+  "sync:android": "node build-www.js && cap sync android",
+  "open:android": "cap open android",
+  "open:ios": "cap open ios",
+  "preflight": "node preflight.js",
+  "pc:dist": "electron-builder --win portable --x64",
+  "pc:pack": "electron-builder --dir"
+ },
+ "version": "1.42.0",
+ "main": "electron-main.js",
+ "build": {
+  "appId": "com.issa.cargame",
+  "productName": "Issa Car Game",
+  "directories": {
+   "output": "dist-pc",
+   "buildResources": "build"
+  },
+  "files": [
+   "electron-main.js",
+   "package.json"
+  ],
+  "extraResources": [
+   {
+    "from": "../index.html",
+    "to": "game/index.html"
+   },
+   {
+    "from": "../assets",
+    "to": "game/assets"
+   },
+   {
+    "from": "../vendor",
+    "to": "game/vendor"
+   },
+   {
+    "from": "../icons",
+    "to": "game/icons"
+   },
+   {
+    "from": "../sw.js",
+    "to": "game/sw.js"
+   },
+   {
+    "from": "../manifest.webmanifest",
+    "to": "game/manifest.webmanifest"
+   },
+   {
+    "from": "../version.json",
+    "to": "game/version.json"
+   }
+  ],
+  "win": {
+   "target": [
+    {
+     "target": "portable",
+     "arch": [
+      "x64"
+     ]
+    }
+   ],
+   "icon": "build/icon.ico",
+   "artifactName": "IssaCarGame-PC-${version}.exe"
+  },
+  "portable": {
+   "artifactName": "IssaCarGame-PC-${version}.exe"
+  }
+ }
+}

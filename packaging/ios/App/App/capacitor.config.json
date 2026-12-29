@@ -1,0 +1,17 @@
+{
+	"android": {
+		"allowMixedContent": false
+	},
+	"appId": "com.issa.cargame",
+	"appName": "Issa Car Game",
+	"backgroundColor": "#0b1020",
+	"ios": {
+		"allowsLinkPreview": false,
+		"contentInset": "always"
+	},
+	"server": {
+		"androidScheme": "https"
+	},
+	"webDir": "www",
+	"packageClassList": []
+}

@@ -1,0 +1,22 @@
+# The repo ships TEXT ONLY. Binary assets are recreated at build time:
+#   textures/HDRI  -> node packaging/fetch-assets.js   (Poly Haven CC0)
+#   audio          -> python3 packaging/generate-audio.py
+#   icons/splash   -> python3 packaging/generate-icons.py
+assets/*.jpg
+assets/*.hdr
+assets/audio/*
+!assets/audio/.gitkeep
+icons/*.png
+packaging/ios/App/App/Assets.xcassets/**/*.png
+packaging/android/app/src/main/res/**/*.png
+packaging/www/
+packaging/node_modules/
+packaging/ios/App/Pods/
+packaging/ios/App/build/
+packaging/ios/App/Payload/
+*.ipa
+.DS_Store
+__pycache__/
+packaging/android/gradle/wrapper/gradle-wrapper.jar
+packaging/dist-pc/
+packaging/build/*.ico
