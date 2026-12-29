@@ -12,6 +12,7 @@ workflows:
     scripts:
       - name: Fetch CC0 textures + generate audio/icons (repo is text-only)
         script: |
+          set -e
           node packaging/fetch-assets.js
           python3 -m pip install --quiet numpy scipy pillow
           python3 packaging/generate-audio.py
@@ -20,11 +21,13 @@ workflows:
         script: node packaging/preflight.js
       - name: Install dependencies + sync web bundle
         script: |
+          set -e
           cd packaging
           npm install
           npm run sync:ios
       - name: Build unsigned IPA
         script: |
+          set -e
           cd packaging/ios/App
           pod install
           xcodebuild -workspace App.xcworkspace -scheme App \
@@ -33,6 +36,9 @@ workflows:
             -derivedDataPath build
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          test -d Payload/App.app
           zip -r IssaCarGame-unsigned.ipa Payload
+          ls -lh IssaCarGame-unsigned.ipa
+          test $(stat -f%z IssaCarGame-unsigned.ipa) -gt 10000000
     artifacts:
       - packaging/ios/App/IssaCarGame-unsigned.ipa
