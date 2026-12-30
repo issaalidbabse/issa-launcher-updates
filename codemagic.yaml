@@ -24,7 +24,7 @@ workflows:
           set -e
           cd packaging
           npm install
-          IOS_TRIM=1 npm run sync:ios
+          npm run sync:ios # full realistic textures kept
       - name: Build unsigned IPA
         script: |
           set -e

@@ -30,24 +30,27 @@ for dpi, land, port, icon, fg in [
 TARGETS["packaging/android/app/src/main/res/drawable/splash.png"] = (480, 320)
 
 def emblem(size):
-    """Custom blue/white round emblem: blue ring, white inner, blue quarters."""
-    s = size
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse([0, 0, s - 1, s - 1], fill=(10, 60, 160, 255))          # blue outer ring
-    m = s * 0.07
-    d.ellipse([m, m, s - m, s - m], fill=(245, 248, 255, 255))        # white ring
-    m2 = s * 0.16
-    d.ellipse([m2, m2, s - m2, s - m2], fill=(20, 90, 210, 255))      # blue field
-    # white cross wedges (custom emblem, not a copy of any official logo)
-    cx = cy = s / 2
-    r = s / 2 - m2
-    for a0 in (45, 225):
-        pts = [(cx, cy)]
-        for a in range(a0, a0 + 91, 3):
-            pts.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))))
-        d.polygon(pts, fill=(245, 248, 255, 255))
-    d.ellipse([cx - s * 0.05, cy - s * 0.05, cx + s * 0.05, cy + s * 0.05], fill=(10, 60, 160, 255))
+    """New icon shape: neon steering wheel + road + custom blue/white center."""
+    s=size; img=Image.new("RGBA",(s,s),(0,0,0,0)); d=ImageDraw.Draw(img)
+    cx=cy=s/2; R=s*0.46
+    # road trapezoid at bottom
+    d.polygon([(cx-s*0.34,s*0.98),(cx-s*0.10,s*0.62),(cx+s*0.10,s*0.62),(cx+s*0.34,s*0.98)],fill=(15,23,42,255))
+    for i in range(3):
+        y0=s*(0.68+i*0.11); d.polygon([(cx-s*0.015,y0),(cx+s*0.015,y0),(cx+s*0.03,y0+s*0.06),(cx-s*0.03,y0+s*0.06)],fill=(250,204,21,255))
+    # steering wheel rim (thick neon ring)
+    w=max(3,int(s*0.075))
+    d.ellipse([cx-R,cy-R*0.92,cx+R,cy+R*0.92],outline=(37,99,235,255),width=w)
+    d.ellipse([cx-R+w,cy-R*0.92+w,cx+R-w,cy+R*0.92-w],outline=(147,197,253,255),width=max(2,w//3))
+    # spokes
+    for ang in (180,0,90):
+        x2=cx+(R-w)*math.cos(math.radians(ang)); y2=cy+(R*0.92-w)*math.sin(math.radians(ang))
+        d.line([cx,cy,x2,y2],fill=(226,232,240,255),width=max(3,int(s*0.045)))
+    # custom blue/white hub emblem
+    hr=s*0.17
+    d.ellipse([cx-hr,cy-hr,cx+hr,cy+hr],fill=(245,248,255,255),outline=(192,198,206,255),width=max(2,int(s*0.02)))
+    for a0 in (0,180):
+        pts=[(cx,cy)]+[(cx+hr*0.86*math.cos(math.radians(a)),cy+hr*0.86*math.sin(math.radians(a))) for a in range(a0,a0+91,3)]
+        d.polygon(pts,fill=(37,99,235,255))
     return img
 
 def render(w, h, splash):
