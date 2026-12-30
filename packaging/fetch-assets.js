@@ -340,6 +340,16 @@ const FILES = [
   ["crease_nor.jpg", "rusty_metal_sheet", ["nor_gl"], "2k", "jpg"],
   ["crease_nor_4k.jpg", "rusty_metal_sheet", ["nor_gl"], "4k", "jpg"],
   ["crease_rough.jpg", "rusty_metal_sheet", ["Rough", "rough"], "2k", "jpg"],
+  ["trimkit_diff.jpg", "rusty_metal_grid", ["Diffuse", "diff", "coll1"], "2k", "jpg"],
+  ["trimkit_diff_4k.jpg", "rusty_metal_grid", ["Diffuse", "diff", "coll1"], "4k", "jpg"],
+  ["trimkit_nor.jpg", "rusty_metal_grid", ["nor_gl"], "2k", "jpg"],
+  ["trimkit_nor_4k.jpg", "rusty_metal_grid", ["nor_gl"], "4k", "jpg"],
+  ["trimkit_rough.jpg", "rusty_metal_grid", ["Rough", "rough"], "2k", "jpg"],
+  ["steel_diff.jpg", "factory_wall", ["Diffuse", "diff", "coll1"], "2k", "jpg"],
+  ["steel_diff_4k.jpg", "factory_wall", ["Diffuse", "diff", "coll1"], "4k", "jpg"],
+  ["steel_nor.jpg", "factory_wall", ["nor_gl"], "2k", "jpg"],
+  ["steel_nor_4k.jpg", "factory_wall", ["nor_gl"], "4k", "jpg"],
+  ["steel_rough.jpg", "factory_wall", ["Rough", "rough"], "2k", "jpg"],
   ["dusk_1k.hdr", "venice_sunset", ["hdri"], "1k", "hdr"],
 ];
 async function get(url, asJson, attempt = 1) {
