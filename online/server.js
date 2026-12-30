@@ -24,6 +24,11 @@ const crypto = require('crypto');
 
 const PORT = parseInt(process.argv[2] || process.env.PORT || '8787', 10);
 const MAX_PER_ROOM = 20;
+// Keepalive: ping every client; reap ones silent past the timeout so a
+// phone that loses signal frees its room slot instead of ghosting forever.
+const KEEPALIVE_MS = parseInt(process.env.KEEPALIVE_MS || '25000', 10);
+const CLIENT_TIMEOUT_MS = parseInt(process.env.CLIENT_TIMEOUT_MS || '70000', 10);
+const MAX_FRAG_BYTES = 1048576;
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
 let nextId = 1;
@@ -43,6 +48,10 @@ try {
   if (raw.houses || raw.cars || raw.scores) { houseOwners = raw.houses || {}; carOwners = raw.cars || {}; scores = raw.scores || {}; }
   else houseOwners = raw; // old flat format: houses only
 } catch (e) { houseOwners = {}; carOwners = {}; scores = {}; }
+function gameVersion() { // real version from ../version.json, never stale
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'version.json'), 'utf8')).version || 'unknown'; }
+  catch (e) { return 'unknown'; }
+}
 function boardData() {
   const boards = {};
   for (const kind of SCORE_KINDS) {
@@ -255,7 +264,9 @@ function feedFrames(client, chunk) {
       payload = Buffer.from(payload);
       for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
     }
+    client.lastSeen = Date.now();
     if (opcode === 0x8) { dropClient(client); return; }            // close
+    if (opcode === 0xA) continue;                                   // pong (keepalive reply)
     if (opcode === 0x9) {                                            // ping -> pong
       const pong = Buffer.concat([Buffer.from([0x8a, payload.length]), payload]);
       try { client.sock.write(pong); } catch (e) { dropClient(client); return; }
@@ -263,6 +274,7 @@ function feedFrames(client, chunk) {
     }
     if (opcode === 0x1 || opcode === 0x0) {                          // text / continuation
       client.frag = (client.frag || '') + payload.toString('utf8');
+      if (client.frag.length > MAX_FRAG_BYTES) { dropClient(client); return; }
       if (fin) { const text = client.frag; client.frag = ''; handleMessage(client, text); }
     }
   }
@@ -272,11 +284,11 @@ function feedFrames(client, chunk) {
 // so the game can default to same-origin wss:// with no address to type.
 // GAME_DIR defaults to the folder above online/ (the game root).
 const GAME_DIR = process.env.GAME_DIR ? path.resolve(process.env.GAME_DIR) : path.resolve(__dirname, '..');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.hdr': 'application/octet-stream', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
 function healthJson() {
   let players = 0;
   for (const members of rooms.values()) players += members.size;
-  return { ok: true, game: 'issa-car-game', version: '0.56.0', players, rooms: rooms.size, maxPerRoom: MAX_PER_ROOM, housesOwned: Object.keys(houseOwners).length, carCollections: Object.keys(carOwners).length, scoreKinds: Object.keys(scores).length };
+  return { ok: true, game: 'issa-car-game', version: gameVersion(), players, rooms: rooms.size, maxPerRoom: MAX_PER_ROOM, housesOwned: Object.keys(houseOwners).length, carCollections: Object.keys(carOwners).length, scoreKinds: Object.keys(scores).length };
 }
 function serveStatic(req, res, urlPath) {
   let rel;
@@ -293,12 +305,29 @@ function serveStatic(req, res, urlPath) {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('مش موجود'); return; }
     const ext = path.extname(file).toLowerCase();
     const noCache = ext === '.html' || path.basename(file) === 'version.json' || path.basename(file) === 'sw.js';
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Content-Length': st.size,
       'Cache-Control': noCache ? 'no-cache' : 'public, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
-    });
+      'Accept-Ranges': 'bytes',
+    };
+    // Range support: iOS Safari refuses/seeks badly on audio without 206.
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? parseInt(range[1], 10) : Math.max(0, st.size - parseInt(range[2], 10));
+      let end = range[1] && range[2] ? Math.min(parseInt(range[2], 10), st.size - 1) : st.size - 1;
+      if (start > end || start >= st.size) {
+        res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); res.end(); return;
+      }
+      headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + st.size;
+      headers['Content-Length'] = end - start + 1;
+      res.writeHead(206, headers);
+      if (req.method === 'HEAD') { res.end(); return; }
+      fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+    headers['Content-Length'] = st.size;
+    res.writeHead(200, headers);
     if (req.method === 'HEAD') { res.end(); return; }
     fs.createReadStream(file).pipe(res);
   });
@@ -324,12 +353,25 @@ server.on('upgrade', (req, sock) => {
   const client = {
     id: nextId++, name: null, state: null, sock,
     room: roomForNewPlayer(), buf: Buffer.alloc(0), frag: '', gone: false,
+    lastSeen: Date.now(),
   };
   rooms.get(client.room).set(client.id, client);
   sock.on('data', (chunk) => feedFrames(client, chunk));
   sock.on('close', () => dropClient(client));
   sock.on('error', () => dropClient(client));
 });
+
+const keepalive = setInterval(() => {
+  const now = Date.now();
+  for (const members of rooms.values()) {
+    for (const client of [...members.values()]) {
+      if (now - client.lastSeen > CLIENT_TIMEOUT_MS) { dropClient(client); continue; }
+      try { client.sock.write(Buffer.from([0x89, 0x00])); } // WS ping, empty payload
+      catch (e) { dropClient(client); }
+    }
+  }
+}, KEEPALIVE_MS);
+keepalive.unref();
 
 server.listen(PORT, () => {
   console.log('Issa car game on http://localhost:' + PORT + '/ (game + online, rooms of ' + MAX_PER_ROOM + ', health at /healthz)');

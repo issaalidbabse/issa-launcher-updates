@@ -11,12 +11,26 @@ import os, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO = os.path.join(ROOT, "assets", "audio")
 OUTPUTS = ["engine_sedan.wav", "engine_v8.wav", "engine_sport.wav",
-           "engine_diesel.wav", "engine_ev.wav", "exhaust_pops.wav",
+           "engine_diesel.wav", "engine_ev.wav", "engine_hatch.wav",
+           "engine_suv.wav", "engine_super.wav", "exhaust_pops.wav",
            "radio_fm.m4a", "radio_tarab.m4a", "radio_street.m4a", "radio_night.m4a"]
+
+# Sampled packs from steps 246-251 (road/wind, rain/storm/thunder, tire,
+# crash, cabin, ambience): 18 more WAVs index.html references. Generate
+# any missing ones first, or a fresh Codemagic checkout fails preflight.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location(
+    "generate_audio_packs",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                 "generate-audio-packs.py"))
+_packs = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_packs)
+_packs.generate_missing(ROOT, force="--force" in sys.argv)
 if "--force" not in sys.argv and all(
         os.path.exists(os.path.join(AUDIO, f)) and os.path.getsize(os.path.join(AUDIO, f)) > 10000
         for f in OUTPUTS):
-    print("generate-audio: all 10 audio files already present, skipping")
+    print("generate-audio: all 13 engine/radio files already present, skipping")
     sys.exit(0)
 
 import json, math, os, struct, wave
@@ -195,6 +209,9 @@ sizes["engine_v8.wav"]     = write_wav("engine_v8.wav",     engine_loop(46,  [1,
 sizes["engine_sport.wav"]  = write_wav("engine_sport.wav",  engine_loop(74,  [1,.55,.62,.45,.36,.25,.16,.1], 0.42, pulse=.42, whine=.18))
 sizes["engine_diesel.wav"] = write_wav("engine_diesel.wav", engine_loop(38,  [1,.9,.7,.5,.34,.2], 0.75, pulse=.8, rough=.25))
 sizes["engine_ev.wav"]     = write_wav("engine_ev.wav",     ev_loop())
+sizes["engine_hatch.wav"]  = write_wav("engine_hatch.wav",  engine_loop(66,  [1,.5,.58,.4,.3,.18,.1], 0.38, dur=10.0, pulse=.46, whine=.30))
+sizes["engine_suv.wav"]    = write_wav("engine_suv.wav",    engine_loop(42,  [1,.85,.6,.4,.26,.15,.08], 0.55, dur=10.0, pulse=.62, rough=.08))
+sizes["engine_super.wav"]  = write_wav("engine_super.wav",  engine_loop(92,  [1,.6,.72,.55,.45,.34,.24,.15,.09], 0.4, dur=10.0, pulse=.36, whine=.22))
 sizes["exhaust_pops.wav"]  = write_wav("exhaust_pops.wav",  pops())
 sizes["radio_fm.wav"]      = write_wav("radio_fm.wav",      track("fm"))
 sizes["radio_tarab.wav"]   = write_wav("radio_tarab.wav",   track("tarab"))
