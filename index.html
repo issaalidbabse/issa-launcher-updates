@@ -268,7 +268,7 @@ function loadSave(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY))}
  if(d.weather)S.weather=d.weather;if(d.weatherAuto!==undefined)S.weatherAuto=d.weatherAuto;
  if(d.season)S.season=d.season;if(d.videos!==undefined)S.videos=d.videos;
  if(d.marketSold!==undefined)S.marketSold=d.marketSold;if(d.marketEarned!==undefined)S.marketEarned=d.marketEarned;if(d.marketBought!==undefined)S.marketBought=d.marketBought;if(d.testDrives!==undefined)S.testDrives=d.testDrives;if(d.truckDone!==undefined)S.truckDone=d.truckDone;if(d.truckEarned!==undefined)S.truckEarned=d.truckEarned;
- if(['low','med','high'].includes(d.quality))S.quality=d.quality;
+ if(['low','med','high'].includes(d.quality))S.quality=(/iPhone|iPad|iPod/.test(navigator.userAgent)||window.Capacitor)?'low':d.quality;
  if(d.bank&&typeof d.bank==='object')S.bank={savings:Math.max(0,+d.bank.savings||0),loan:Math.max(0,+d.bank.loan||0),interest:+d.bank.interest||0,ops:+d.bank.ops||0};if(d.festDone!==undefined)S.festDone=d.festDone;if(d.festBest!==undefined)S.festBest=d.festBest;
  if(d.cabin)Object.assign(S.cabin,d.cabin);
  if(d.gps)S.gps=d.gps;if(d.gpsArrived!==undefined)S.gpsArrived=d.gpsArrived;if(d.meals!==undefined)S.meals=d.meals;if(d.rests!==undefined)S.rests=d.rests;
@@ -412,12 +412,24 @@ function applyTuneVisual(){if(car&&car.userData.rimStyleGroups)
  drawDecal();
  if(hornOsc){const hs=HORNS[tune.horn||0]||HORNS[0];hornOsc.type=hs.type;hornOsc.frequency.value=hs.f}}
 const texLoader=new THREE.TextureLoader();
-const HQ_TEX={'asphalt_diff.jpg':'asphalt_diff_4k.jpg','asphalt_nor.jpg':'asphalt_nor_4k.jpg','brick_diff.jpg':'brick_diff_4k.jpg','plaster_diff.jpg':'plaster_diff_4k.jpg','rock_diff.jpg':'rock_diff_4k.jpg','concrete_diff.jpg':'concrete_diff_4k.jpg','leather_nor.jpg':'leather_nor_4k.jpg','carpet_diff.jpg':'carpet_diff_4k.jpg','carpet_nor.jpg':'carpet_nor_4k.jpg','walnut_diff.jpg':'walnut_diff_4k.jpg','walnut_nor.jpg':'walnut_nor_4k.jpg','suede_diff.jpg':'suede_diff_4k.jpg','suede_nor.jpg':'suede_nor_4k.jpg','leather_diff.jpg':'leather_diff_4k.jpg','track_diff.jpg':'track_diff_4k.jpg','track_nor.jpg':'track_nor_4k.jpg','grass_diff.jpg':'grass_diff_4k.jpg','grass_nor.jpg':'grass_nor_4k.jpg','brick_nor.jpg':'brick_nor_4k.jpg','plaster_nor.jpg':'plaster_nor_4k.jpg','concrete_nor.jpg':'concrete_nor_4k.jpg','rock_nor.jpg':'rock_nor_4k.jpg','roof_diff.jpg':'roof_diff_4k.jpg','roof_nor.jpg':'roof_nor_4k.jpg','forest_diff.jpg':'forest_diff_4k.jpg','forest_nor.jpg':'forest_nor_4k.jpg','wood_diff.jpg':'wood_diff_4k.jpg','wood_nor.jpg':'wood_nor_4k.jpg','sand_diff.jpg':'sand_diff_4k.jpg','sand_nor.jpg':'sand_nor_4k.jpg','snow_diff.jpg':'snow_diff_4k.jpg','snow_nor.jpg':'snow_nor_4k.jpg','metal_nor.jpg':'metal_nor_4k.jpg','paving_diff.jpg':'paving_diff_4k.jpg','paving_nor.jpg':'paving_nor_4k.jpg','rubber_diff.jpg':'rubber_diff_4k.jpg','rubber_nor.jpg':'rubber_nor_4k.jpg','gravel_diff.jpg':'gravel_diff_4k.jpg','gravel_nor.jpg':'gravel_nor_4k.jpg','mud_diff.jpg':'mud_diff_4k.jpg','mud_nor.jpg':'mud_nor_4k.jpg','bark_diff.jpg':'bark_diff_4k.jpg','bark_nor.jpg':'bark_nor_4k.jpg','leaves_diff.jpg':'leaves_diff_4k.jpg','leaves_nor.jpg':'leaves_nor_4k.jpg','wool_diff.jpg':'wool_diff_4k.jpg','wool_nor.jpg':'wool_nor_4k.jpg','cord_diff.jpg':'cord_diff_4k.jpg','cord_nor.jpg':'cord_nor_4k.jpg','wheel_diff.jpg':'wheel_diff_4k.jpg','wheel_nor.jpg':'wheel_nor_4k.jpg','belt_diff.jpg':'belt_diff_4k.jpg','belt_nor.jpg':'belt_nor_4k.jpg','velvet_diff.jpg':'velvet_diff_4k.jpg','velvet_nor.jpg':'velvet_nor_4k.jpg','plaid_diff.jpg':'plaid_diff_4k.jpg','plaid_nor.jpg':'plaid_nor_4k.jpg','jacquard_diff.jpg':'jacquard_diff_4k.jpg','jacquard_nor.jpg':'jacquard_nor_4k.jpg','waffle_nor.jpg':'waffle_nor_4k.jpg','boucle_diff.jpg':'boucle_diff_4k.jpg','boucle_nor.jpg':'boucle_nor_4k.jpg','linen_diff.jpg':'linen_diff_4k.jpg','linen_nor.jpg':'linen_nor_4k.jpg','insert_diff.jpg':'insert_diff_4k.jpg','insert_nor.jpg':'insert_nor_4k.jpg','plate_diff.jpg':'plate_diff_4k.jpg','heatmetal_diff.jpg':'heatmetal_diff_4k.jpg','heatmetal_nor.jpg':'heatmetal_nor_4k.jpg','trim_diff.jpg':'trim_diff_4k.jpg','trim_nor.jpg':'trim_nor_4k.jpg','liner_diff.jpg':'liner_diff_4k.jpg','liner_nor.jpg':'liner_nor_4k.jpg','engine_diff.jpg':'engine_diff_4k.jpg','engine_nor.jpg':'engine_nor_4k.jpg','carbon_diff.jpg':'carbon_diff_4k.jpg','carbon_nor.jpg':'carbon_nor_4k.jpg','chrome_diff.jpg':'chrome_diff_4k.jpg','chrome_nor.jpg':'chrome_nor_4k.jpg','susp_diff.jpg':'susp_diff_4k.jpg','susp_nor.jpg':'susp_nor_4k.jpg','bay_diff.jpg':'bay_diff_4k.jpg','bay_nor.jpg':'bay_nor_4k.jpg','rad_diff.jpg':'rad_diff_4k.jpg','rad_nor.jpg':'rad_nor_4k.jpg','caliper_diff.jpg':'caliper_diff_4k.jpg','caliper_nor.jpg':'caliper_nor_4k.jpg','shutter_diff.jpg':'shutter_diff_4k.jpg','shutter_nor.jpg':'shutter_nor_4k.jpg','exhaust_diff.jpg':'exhaust_diff_4k.jpg','exhaust_nor.jpg':'exhaust_nor_4k.jpg','under_diff.jpg':'under_diff_4k.jpg','under_nor.jpg':'under_nor_4k.jpg','dent_diff.jpg':'dent_diff_4k.jpg','dent_nor.jpg':'dent_nor_4k.jpg'};
+const HQ_TEX={'asphalt_diff.jpg':'asphalt_diff_4k.jpg','asphalt_nor.jpg':'asphalt_nor_4k.jpg','brick_diff.jpg':'brick_diff_4k.jpg','plaster_diff.jpg':'plaster_diff_4k.jpg','rock_diff.jpg':'rock_diff_4k.jpg','concrete_diff.jpg':'concrete_diff_4k.jpg','leather_nor.jpg':'leather_nor_4k.jpg','carpet_diff.jpg':'carpet_diff_4k.jpg','carpet_nor.jpg':'carpet_nor_4k.jpg','walnut_diff.jpg':'walnut_diff_4k.jpg','walnut_nor.jpg':'walnut_nor_4k.jpg','suede_diff.jpg':'suede_diff_4k.jpg','suede_nor.jpg':'suede_nor_4k.jpg','leather_diff.jpg':'leather_diff_4k.jpg','track_diff.jpg':'track_diff_4k.jpg','track_nor.jpg':'track_nor_4k.jpg','grass_diff.jpg':'grass_diff_4k.jpg','grass_nor.jpg':'grass_nor_4k.jpg','brick_nor.jpg':'brick_nor_4k.jpg','plaster_nor.jpg':'plaster_nor_4k.jpg','concrete_nor.jpg':'concrete_nor_4k.jpg','rock_nor.jpg':'rock_nor_4k.jpg','roof_diff.jpg':'roof_diff_4k.jpg','roof_nor.jpg':'roof_nor_4k.jpg','forest_diff.jpg':'forest_diff_4k.jpg','forest_nor.jpg':'forest_nor_4k.jpg','wood_diff.jpg':'wood_diff_4k.jpg','wood_nor.jpg':'wood_nor_4k.jpg','sand_diff.jpg':'sand_diff_4k.jpg','sand_nor.jpg':'sand_nor_4k.jpg','snow_diff.jpg':'snow_diff_4k.jpg','snow_nor.jpg':'snow_nor_4k.jpg','metal_nor.jpg':'metal_nor_4k.jpg','paving_diff.jpg':'paving_diff_4k.jpg','paving_nor.jpg':'paving_nor_4k.jpg','rubber_diff.jpg':'rubber_diff_4k.jpg','rubber_nor.jpg':'rubber_nor_4k.jpg','gravel_diff.jpg':'gravel_diff_4k.jpg','gravel_nor.jpg':'gravel_nor_4k.jpg','mud_diff.jpg':'mud_diff_4k.jpg','mud_nor.jpg':'mud_nor_4k.jpg','bark_diff.jpg':'bark_diff_4k.jpg','bark_nor.jpg':'bark_nor_4k.jpg','leaves_diff.jpg':'leaves_diff_4k.jpg','leaves_nor.jpg':'leaves_nor_4k.jpg','wool_diff.jpg':'wool_diff_4k.jpg','wool_nor.jpg':'wool_nor_4k.jpg','cord_diff.jpg':'cord_diff_4k.jpg','cord_nor.jpg':'cord_nor_4k.jpg','wheel_diff.jpg':'wheel_diff_4k.jpg','wheel_nor.jpg':'wheel_nor_4k.jpg','belt_diff.jpg':'belt_diff_4k.jpg','belt_nor.jpg':'belt_nor_4k.jpg','velvet_diff.jpg':'velvet_diff_4k.jpg','velvet_nor.jpg':'velvet_nor_4k.jpg','plaid_diff.jpg':'plaid_diff_4k.jpg','plaid_nor.jpg':'plaid_nor_4k.jpg','jacquard_diff.jpg':'jacquard_diff_4k.jpg','jacquard_nor.jpg':'jacquard_nor_4k.jpg','waffle_nor.jpg':'waffle_nor_4k.jpg','boucle_diff.jpg':'boucle_diff_4k.jpg','boucle_nor.jpg':'boucle_nor_4k.jpg','linen_diff.jpg':'linen_diff_4k.jpg','linen_nor.jpg':'linen_nor_4k.jpg','insert_diff.jpg':'insert_diff_4k.jpg','insert_nor.jpg':'insert_nor_4k.jpg','plate_diff.jpg':'plate_diff_4k.jpg','heatmetal_diff.jpg':'heatmetal_diff_4k.jpg','heatmetal_nor.jpg':'heatmetal_nor_4k.jpg','trim_diff.jpg':'trim_diff_4k.jpg','trim_nor.jpg':'trim_nor_4k.jpg','liner_diff.jpg':'liner_diff_4k.jpg','liner_nor.jpg':'liner_nor_4k.jpg','engine_diff.jpg':'engine_diff_4k.jpg','engine_nor.jpg':'engine_nor_4k.jpg','carbon_diff.jpg':'carbon_diff_4k.jpg','carbon_nor.jpg':'carbon_nor_4k.jpg','chrome_diff.jpg':'chrome_diff_4k.jpg','chrome_nor.jpg':'chrome_nor_4k.jpg','susp_diff.jpg':'susp_diff_4k.jpg','susp_nor.jpg':'susp_nor_4k.jpg','bay_diff.jpg':'bay_diff_4k.jpg','bay_nor.jpg':'bay_nor_4k.jpg','rad_diff.jpg':'rad_diff_4k.jpg','rad_nor.jpg':'rad_nor_4k.jpg','caliper_diff.jpg':'caliper_diff_4k.jpg','caliper_nor.jpg':'caliper_nor_4k.jpg','shutter_diff.jpg':'shutter_diff_4k.jpg','shutter_nor.jpg':'shutter_nor_4k.jpg','exhaust_diff.jpg':'exhaust_diff_4k.jpg','exhaust_nor.jpg':'exhaust_nor_4k.jpg','under_diff.jpg':'under_diff_4k.jpg','under_nor.jpg':'under_nor_4k.jpg','dent_diff.jpg':'dent_diff_4k.jpg','dent_nor.jpg':'dent_nor_4k.jpg','airbag_diff.jpg':'airbag_diff_4k.jpg','airbag_nor.jpg':'airbag_nor_4k.jpg','lens_diff.jpg':'lens_diff_4k.jpg','lens_nor.jpg':'lens_nor_4k.jpg','cotton_nor.jpg':'cotton_nor_4k.jpg'};
 const BASE_TEX=Object.fromEntries(Object.entries(HQ_TEX).map(([a,b])=>[b,a]));
 function texAniso(){return S.quality==='high'?16:S.quality==='low'?2:8}
-function loadTex(name,rx=1,ry=1,srgb=true){if(S.quality==='high'&&HQ_TEX[name])name=HQ_TEX[name];
- const t=texLoader.load('assets/'+name);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
- t.anisotropy=texAniso();t.userData.file=name;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||!!window.Capacitor;
+if(IS_IOS&&S.quality!=='low')S.quality='low';
+const _texCache={};
+function loadTex(name,rx=1,ry=1,srgb=true){if(S.quality==='high'&&!IS_IOS&&HQ_TEX[name])name=HQ_TEX[name];
+ const key=name+'|'+rx+'|'+ry+'|'+srgb;if(_texCache[key])return _texCache[key];
+ const maxDim=IS_IOS?512:(S.quality==='low'?512:1024);
+ const t=new THREE.Texture();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+ t.anisotropy=Math.min(texAniso(),4);t.userData.file=name;if(srgb)t.colorSpace=THREE.SRGBColorSpace;
+ const im=new Image();im.onload=()=>{try{let src=im;
+  if(Math.max(im.width,im.height)>maxDim){const sc=maxDim/Math.max(im.width,im.height);
+   const c=document.createElement('canvas');c.width=Math.max(2,Math.round(im.width*sc));c.height=Math.max(2,Math.round(im.height*sc));
+   c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c}
+  t.image=src;t.needsUpdate=true}catch(e){t.image=im;t.needsUpdate=true}};
+ im.onerror=()=>{};im.src='assets/'+name;
+ _texCache[key]=t;return t}
 const texSwapCache={};
 function swappedTex(tex,high){if(!tex)return tex;
  const src=(tex.image&&tex.image.src)||'';
@@ -431,7 +443,7 @@ function swappedTex(tex,high){if(!tex)return tex;
 function applyQuality(q,announce=true){S.quality=q;S.qGrace=6;S.qLow=0;S.qFrames=0;S.qT=0;
  const sel=$('quality');if(sel)sel.value=q;
  if(!renderer||!scene)return;
- renderer.setPixelRatio(Math.min(devicePixelRatio,q==='low'?1:q==='med'?1.7:2.4));
+ renderer.setPixelRatio(Math.min(devicePixelRatio,IS_IOS?1.25:q==='low'?1:q==='med'?1.7:2.4));
  const shadows=q!=='low';
  if(renderer.shadowMap.enabled!==shadows){renderer.shadowMap.enabled=shadows;
   scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material])
@@ -2452,8 +2464,8 @@ function makeCar(color,isPolice=false,isTraffic=false){
  const darkTrim=new THREE.MeshStandardMaterial({map:det?loadTex('trim_diff.jpg',4,4):null,normalMap:det?loadTex('trim_nor.jpg',4,4,false):null,normalScale:new THREE.Vector2(.5,.5),roughnessMap:det?loadTex('trim_rough.jpg',4,4,false):null,color:det?0x39424e:0x0b0f14,roughness:det?.72:.55,metalness:.18,envMapIntensity:1.1});
  const shutterMat=new THREE.MeshStandardMaterial({map:det?loadTex('shutter_diff.jpg',3,2):null,normalMap:det?loadTex('shutter_nor.jpg',3,2,false):null,normalScale:new THREE.Vector2(.7,.7),roughnessMap:det?loadTex('shutter_rough.jpg',3,2,false):null,color:det?0x39424e:0x0b0f14,roughness:det?.6:.55,metalness:.55,envMapIntensity:1.25,side:THREE.DoubleSide}); // scanned louvre slats (step 295)
  const housingMat=new THREE.MeshPhysicalMaterial({color:0x0a0e14,metalness:.6,roughness:.18,clearcoat:1,envMapIntensity:1.6});
- const headMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xcfe8ff,emissiveIntensity:2.2});
- const tailMat=new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xff2020,emissiveIntensity:1.4});
+ const headMat=new THREE.MeshStandardMaterial({normalMap:loadTex('lens_nor.jpg',8,1,false),normalScale:new THREE.Vector2(.45,.45),roughnessMap:loadTex('lens_rough.jpg',8,1,false),color:0xffffff,roughness:.25,emissive:0xcfe8ff,emissiveIntensity:2.2}); // fluted lens (step 300)
+ const tailMat=new THREE.MeshStandardMaterial({normalMap:loadTex('lens_nor.jpg',8,1,false),normalScale:new THREE.Vector2(.45,.45),roughnessMap:loadTex('lens_rough.jpg',8,1,false),color:0x7f1d1d,roughness:.3,emissive:0xff2020,emissiveIntensity:1.4}); // fluted lens (step 300)
  // sculpted bumper covers (step 239): curved shell bulging at centre,
  // wrapping the corners, pressed crease; attachments sit on the surface
  darkTrim.side=THREE.DoubleSide;
@@ -2638,10 +2650,10 @@ function makeCar(color,isPolice=false,isTraffic=false){
   tri.rotation.z=Math.PI/4; // blind-spot warning on the glass
   box(.2,.02,.02,revDipMat,sd*.155,-.10,.035,piv,false); // reverse-dip glow strip
   mirrors.push({piv,sd})});
- [-.66,-.22,.22,.66].forEach(x=>{const dot=cyl(.026,.026,.02,new THREE.MeshStandardMaterial({color:0x1f2937,metalness:.6,roughness:.3}),x,.42,bumperSurf(x,.42,2.415,1,.29,.59)+.006,g,12);dot.rotation.x=Math.PI/2}); // rear parking sensors on the sculpted cover
+ [-.66,-.22,.22,.66].forEach(x=>{const dot=cyl(.026,.026,.02,new THREE.MeshStandardMaterial({normalMap:loadTex('chrome_nor.jpg',3,3,false),normalScale:new THREE.Vector2(.35,.35),roughnessMap:loadTex('chrome_rough.jpg',3,3,false),color:0x39424e,metalness:.85,roughness:.35,envMapIntensity:1.1}),x,.42,bumperSurf(x,.42,2.415,1,.29,.59)+.006,g,12);dot.rotation.x=Math.PI/2}); // rear parking sensors on the sculpted cover
  { // flush pop-out door handles: recess + sliding chrome bar + blue glow (step 202)
-  const recessMat=new THREE.MeshStandardMaterial({color:0x111827,roughness:.6});
-  const barMat=new THREE.MeshStandardMaterial({color:0xd1d5db,metalness:1,roughness:.2});
+  const recessMat=new THREE.MeshStandardMaterial({map:loadTex('rubber_diff.jpg',2,2),normalMap:loadTex('rubber_nor.jpg',2,2,false),normalScale:new THREE.Vector2(.45,.45),roughnessMap:loadTex('rubber_rough.jpg',2,2,false),color:0x5b6672,roughness:.85,envMapIntensity:.4}); // flush handle hardware (step 303)
+  const barMat=new THREE.MeshStandardMaterial({normalMap:loadTex('chrome_nor.jpg',4,1,false),normalScale:new THREE.Vector2(.4,.4),roughnessMap:loadTex('chrome_rough.jpg',4,1,false),color:0xd7dde6,metalness:1,roughness:.2,envMapIntensity:1.7}); // scanned chrome grip (step 303)
   const glowMat=new THREE.MeshStandardMaterial({color:0x1d4ed8,emissive:0x2563eb,emissiveIntensity:.12});
   const hs=[];
   [-1,1].forEach(sd=>{[-.25,.75].forEach(z=>{
@@ -2932,7 +2944,7 @@ function makeCar(color,isPolice=false,isTraffic=false){
     link.position.set(side*.82,.42,z);link.rotation.z=side*.25;g.add(link)})})}
  let airbags=null;
  if(!isTraffic){ // front airbags (step 181), hidden until they deploy
-  const bagMat=new THREE.MeshStandardMaterial({color:0xf1f5f9,roughness:.85});
+  const bagMat=new THREE.MeshStandardMaterial({normalMap:loadTex('airbag_nor.jpg',3,3,false),normalScale:new THREE.Vector2(.6,.6),roughnessMap:loadTex('airbag_rough.jpg',3,3,false),color:0xf1f5f9,roughness:.9}); // woven nylon airbag, diffuse is dark (mean 29,34,45) so weave only (step 299)
   const seamMat=new THREE.MeshStandardMaterial({color:0x2563eb,roughness:.6});
   airbags=[[-.42,1.04,-.34,.34],[.42,1.06,-.52,.4]].map(([x,y,z,r])=>{
    const bag=new THREE.Group();
@@ -2990,7 +3002,7 @@ function makeCar(color,isPolice=false,isTraffic=false){
   mkDoorSkin(piv,sd,1.14);
   const fp=box(.045,.4,.98,glassMat,0,.52,.57,piv,false); // front side window (lowers into door)
   windows3d[sd<0?0:1]={mesh:fp,baseY:.52};
-  box(.05,.05,.3,new THREE.MeshStandardMaterial({color:0xd1d5db,metalness:1,roughness:.2}),sd*.05,.22,.92,piv,false);
+  box(.05,.05,.3,new THREE.MeshStandardMaterial({normalMap:loadTex('chrome_nor.jpg',4,1,false),normalScale:new THREE.Vector2(.4,.4),roughnessMap:loadTex('chrome_rough.jpg',4,1,false),color:0xd7dde6,metalness:1,roughness:.2,envMapIntensity:1.7}),sd*.05,.22,.92,piv,false); // scanned chrome handle (step 302)
   doors.push({piv,sd});
   const rearDoor=new THREE.Group();rearDoor.position.set(sd*.945,.72,.475);g.add(rearDoor);
   mkDoorSkin(rearDoor,sd,.95); // rear door, same sculpted skin
@@ -3017,8 +3029,8 @@ function makeCar(color,isPolice=false,isTraffic=false){
    nozzle.rotation.x=-.7})} // washer jets aimed at the glass
  const wipers=[];
  [-.42,.42].forEach(x=>{const piv=new THREE.Group();piv.position.set(x,.86,-1.13);piv.rotation.x=-.48;g.add(piv);
-  const wM=new THREE.MeshStandardMaterial({color:0x14181f,roughness:.55,metalness:.35});
-  const rubberM=new THREE.MeshStandardMaterial({color:0x0b0e13,roughness:.95});
+  const wM=new THREE.MeshStandardMaterial({map:loadTex('chrome_diff.jpg',3,3),normalMap:loadTex('chrome_nor.jpg',3,3,false),normalScale:new THREE.Vector2(.45,.45),roughnessMap:loadTex('chrome_rough.jpg',3,3,false),color:0x39424e,roughness:.5,metalness:.85,envMapIntensity:1.2}); // wiper hardware (step 302)
+  const rubberM=new THREE.MeshStandardMaterial({map:loadTex('rubber_diff.jpg',2,6),normalMap:loadTex('rubber_nor.jpg',2,6,false),normalScale:new THREE.Vector2(.5,.5),roughnessMap:loadTex('rubber_rough.jpg',2,6,false),color:0x8a939e,roughness:.95,envMapIntensity:.35}); // scanned wiper rubber (step 302)
   const cap=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),wM);
   cap.scale.set(.045,.032,.045);cap.position.set(0,.005,0);piv.add(cap);
   const nut=cyl(.014,.014,.022,new THREE.MeshStandardMaterial(
@@ -3440,7 +3452,7 @@ function makeCar(color,isPolice=false,isTraffic=false){
    [-.55,.55].forEach(x=>cyl(.055,.055,.75,chrome,x,.55,-2.58,k,10));
    [.82,.38].forEach(y=>{const b=cyl(.05,.05,1.35,chrome,0,y,-2.58,k,10);b.rotation.z=Math.PI/2});
    const spare=new THREE.Mesh(new THREE.TorusGeometry(.34,.14,14,30),
-    new THREE.MeshStandardMaterial({color:0x0a0a0a,roughness:.92}));
+    new THREE.MeshStandardMaterial({map:loadTex('rubber_diff.jpg',6,2),normalMap:loadTex('rubber_nor.jpg',6,2,false),normalScale:new THREE.Vector2(.55,.55),roughnessMap:loadTex('rubber_rough.jpg',6,2,false),color:0x9aa3ad,roughness:.94,envMapIntensity:.35})); // scanned spare tire (step 303)
    spare.position.set(0,.95,2.56);spare.castShadow=true;k.add(spare);
    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.1,20),chrome);
    hub.rotation.x=Math.PI/2;hub.position.set(0,.95,2.56);k.add(hub);
@@ -3675,7 +3687,7 @@ function makeCar(color,isPolice=false,isTraffic=false){
    duffel.scale.set(.24,.062,.125);duffel.position.set(-.02,.89,1.52);duffel.castShadow=true;g.add(duffel);
    [-.12,.12].forEach(dx=>{const strap=new THREE.Mesh(new THREE.TorusGeometry(.125,.013,8,24),blackD);
     strap.scale.y=.55;strap.position.set(-.02+dx,.89,1.52);strap.rotation.y=Math.PI/2;g.add(strap)});
-   const netM=new THREE.MeshStandardMaterial({color:0x0b0e13,roughness:.9});
+   const netM=new THREE.MeshStandardMaterial({map:loadTex('airbag_diff.jpg',2,2),normalMap:loadTex('airbag_nor.jpg',2,2,false),normalScale:new THREE.Vector2(.5,.5),roughnessMap:loadTex('airbag_rough.jpg',2,2,false),color:0x9fb4cc,roughness:.95}); // dark woven cargo net (step 299)
    for(let i=0;i<5;i++)box(1.34,.008,.014,netM,0,.845,1.52+i*.17,g,false);
    for(let i=0;i<7;i++)box(.014,.008,.72,netM,-.6+i*.2,.848,1.86,g,false);
    [[-.66,1.5],[.66,1.5],[-.66,2.2],[.66,2.2]].forEach(([x,z])=>{
@@ -4193,8 +4205,8 @@ function streetLight(x,z,dir){
  const streak=new THREE.Mesh(new THREE.PlaneGeometry(.8,7),new THREE.MeshBasicMaterial({color:0xffc978,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false}));
  streak.rotation.x=-Math.PI/2;streak.position.set(x+dir*1.65,.035,z+1.5);scene.add(streak)}
 function init(){
- renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,preserveDrawingBuffer:true});
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!IS_IOS,preserveDrawingBuffer:false,powerPreference:'low-power'});
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,IS_IOS?1.25:1.7));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x2b3550,.0045);
@@ -5181,8 +5193,8 @@ function init(){
  car=makeCar(0x123a7a);car.position.set(3.2,0,95);S.heading=Math.PI;
  // player character (Issa): blue hoodie, custom emblem on the back, animated limbs
  player=new THREE.Group();
- {const hoodie=new THREE.MeshStandardMaterial({color:0x1d4ed8,roughness:.85});
-  const jeans=new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.9});
+ {const hoodie=new THREE.MeshStandardMaterial({normalMap:loadTex('cotton_nor.jpg',3,3,false),normalScale:new THREE.Vector2(.55,.55),roughnessMap:loadTex('cotton_rough.jpg',3,3,false),color:0x1d4ed8,roughness:.9}); // real cotton knit (step 301)
+  const jeans=new THREE.MeshStandardMaterial({normalMap:loadTex('cotton_nor.jpg',2,4,false),normalScale:new THREE.Vector2(.5,.5),roughnessMap:loadTex('cotton_rough.jpg',2,4,false),color:0x1f2937,roughness:.92}); // real fabric weave (step 301)
   const skin=new THREE.MeshStandardMaterial({color:0xd9a066,roughness:.7});
   box(.52,.68,.30,hoodie,0,1.14,0,player);                       // torso
   const emb=new THREE.Mesh(new THREE.CircleGeometry(.15,28),
@@ -6613,7 +6625,7 @@ let trailer=null,trailerHeading=0,truckMarker=null;
 function makeTrailer(){
  const g=new THREE.Group();
  const bed=new THREE.MeshStandardMaterial({color:0x334155,metalness:.6,roughness:.45});
- const boxMat=new THREE.MeshStandardMaterial({color:0x1d4ed8,metalness:.35,roughness:.4,emissive:0x172554,emissiveIntensity:.5});
+ const boxMat=new THREE.MeshStandardMaterial({map:loadTex('lens_diff.jpg',3,1),normalMap:loadTex('lens_nor.jpg',3,1,false),normalScale:new THREE.Vector2(1.2,1.2),roughnessMap:loadTex('lens_rough.jpg',3,1,false),color:0x6ea8ff,metalness:.55,roughness:.55,emissive:0x172554,emissiveIntensity:.35}); // corrugated container steel (step 300)
  box(2.3,.22,6.4,bed,0,.62,0,g);                       // flat bed
  box(2.15,1.7,5.2,boxMat,0,1.6,.35,g);                 // cargo container
  box(2.2,.16,5.3,new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.5}),0,2.52,.35,g,false);
@@ -7521,7 +7533,7 @@ function netTick(dt){
   rp.g.rotation.y+=dh*k})}
 
 // ===== in-game updates: version check against version.json, changelog, reload =====
-const GAME_VERSION='3.0.0',GAME_BUILD='30/12/2026';
+const GAME_VERSION='3.5.0',GAME_BUILD='30/12/2026';
 const UPD_KEY='issaCarGameUpdateV1';
 let updLatest=null,updBusy=false;
 function updPrefs(){try{return JSON.parse(localStorage.getItem(UPD_KEY))||{}}catch(e){return{}}}
