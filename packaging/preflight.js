@@ -13,7 +13,7 @@ const check = (cond, label) => (cond ? ok : errors).push(label);
 // --- version sync everywhere ---
 const version = JSON.parse(read("version.json") || "{}").version;
 const pkg = JSON.parse(read("packaging/package.json") || "{}");
-const index = read("index.html");
+const index = read("game.html") || read("index.html");
 const gameVersion = (index.match(/GAME_VERSION='([^']+)'/) || [])[1];
 const sw = read("sw.js");
 const pbx = read("packaging/ios/App/App.xcodeproj/project.pbxproj");
