@@ -26,7 +26,7 @@ check(marketing.length > 0 && marketing.every(v => v === version),
   `iOS MARKETING_VERSION == ${version} everywhere (got ${[...new Set(marketing)].join(",")})`);
 check(pbx.includes("PRODUCT_BUNDLE_IDENTIFIER = com.issa.cargame"), "iOS bundle id com.issa.cargame");
 const buildNums = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map(m => +m[1]);
-const wantBuild = version ? +version.split(".").slice(0, 2).join("") : NaN;
+const wantBuild = version ? (+version.split(".")[0])*100 + (+version.split(".")[1]) : NaN; // 3.1.0 -> build 301
 check(buildNums.length > 0 && buildNums.every(n => n === wantBuild),
   `iOS CURRENT_PROJECT_VERSION == ${wantBuild} everywhere (got ${[...new Set(buildNums)].join(",")})`);
 
