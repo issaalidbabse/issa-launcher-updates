@@ -477,17 +477,41 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 }
 
-@main
-final class AppDelegate: UIResponder, UIApplicationDelegate {
+// iOS 27 / Xcode 27 SDK: apps built with the latest SDK MUST adopt the
+// UIScene life cycle or UIKit asserts at launch
+// (_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption) and the
+// app black-screens/closes instantly, before didFinishLaunching runs.
+// That was the root cause of every IssaCarGame IPA failing on Issa's
+// iPhone while IssaLink (which has a scene manifest) worked.
+// Fix: scene manifest in Info.plist + this SceneDelegate owns the window.
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
-    func application(_ application: UIApplication,
-                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        let window = UIWindow(frame: UIScreen.main.bounds)
+    func scene(_ scene: UIScene,
+               willConnectTo session: UISceneSession,
+               options connectionOptions: UIScene.ConnectionOptions) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let window = UIWindow(windowScene: windowScene)
         window.rootViewController = GameViewController()
         window.makeKeyAndVisible()
         self.window = window
-        return true
+    }
+}
+
+@main
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        true
+    }
+
+    func application(_ application: UIApplication,
+                     configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: "Default Configuration",
+                                          sessionRole: connectingSceneSession.role)
+        config.delegateClass = SceneDelegate.self
+        return config
     }
 
     func application(_ application: UIApplication,
