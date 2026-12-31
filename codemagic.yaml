@@ -43,27 +43,28 @@ workflows:
     artifacts:
       - packaging/ios/App/IssaCarGame-unsigned.ipa
   issa-car-game-native-ios:
-    name: Issa Car Game iOS native shell (unsigned IPA, no Capacitor)
+    name: Issa Car Game iOS native shell SPLIT (small IPA, textures download first launch)
     max_build_duration: 60
     environment:
       xcode: latest
       node: 20
     scripts:
-      - name: Fetch CC0 textures + generate audio/icons (repo is text-only)
+      - name: Generate audio/icons only (textures download on device, not bundled)
         script: |
           set -e
-          node packaging/fetch-assets.js
           python3 -m pip install --quiet numpy scipy pillow
           python3 packaging/generate-audio.py
           python3 packaging/generate-icons.py
-      - name: Assemble www (full realistic textures) + stage into native shell
+      - name: Assemble split www (code+audio+manifest, no textures) + stage into native shell
         script: |
           set -e
-          node packaging/build-www.js
+          SPLIT=1 node packaging/build-www.js
           rm -rf packaging/native/App/www
           cp -R packaging/www packaging/native/App/www
           test -f packaging/native/App/www/index.html
           test -f packaging/native/App/www/game.html
+          test -f packaging/native/App/www/assets-manifest.json
+          if find packaging/native/App/www -name '*_4k*' | grep -q .; then echo "texture leaked into split bundle"; exit 1; fi
           python3 packaging/native/gen_project.py
       - name: Build unsigned IPA (pure Swift WKWebView, no pods/frameworks)
         script: |
@@ -84,5 +85,6 @@ workflows:
           zip -r -q IssaCarGame-native-unsigned.ipa Payload
           ls -lh IssaCarGame-native-unsigned.ipa
           test $(stat -f%z IssaCarGame-native-unsigned.ipa) -gt 10000000
+          test $(stat -f%z IssaCarGame-native-unsigned.ipa) -lt 200000000
     artifacts:
       - packaging/native/IssaCarGame-native-unsigned.ipa
