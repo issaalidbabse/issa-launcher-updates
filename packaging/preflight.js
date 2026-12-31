@@ -145,7 +145,8 @@ check(index.includes("camera temp vectors (step 358)")&&index.includes("_camPos=
 check(!index.includes("camPos=car.position.clone()")&&!index.includes("look=car.position.clone()"), "no per-frame camera Vector3 clones (step 358)");
 check(index.includes("per-frame DOM guard (step 359)")&&index.includes("_cm!==_clockMin")&&index.includes("Math.abs(_wd-_wheelDeg)>.05"), "clock/wheel DOM writes only on change (step 359)");
 check(!index.includes("prevPos=car.position.clone()"), "dead per-frame prevPos clone removed (step 359)");
-check(index.includes("LIGHT: 30fps cap iOS, menu 10fps")&&index.includes("_n-_menuT<100"), "iOS menu backdrop throttled until play (step 360)");
+check(index.includes("FPSFIX: 60fps default / 90 option")&&index.includes("fpsSel")&&!index.includes("30fps cap iOS"), "iOS 60/90 fps, no 10/30 caps (Issa request)");
+check(index.includes("no idle menu return"), "idle/reload resumes play, no menu return");
 check(index.includes("_menuT=0"), "menu throttle timestamp initialised (step 360)");
 check(index.includes("interior texture cap (step 361)")&&index.includes("_inTex?384:768")&&index.includes("_inTex?192:384"), "iOS cabin textures decode at half size, world full cap (step 361)");
 check(!/asphalt|grass|brick|concrete|paving/.test((index.match(/_inTex=IS_IOS&&\/\^\(([^)]+)\)/)||[])[1]||"x"), "world textures not in the interior cap list (step 361)");
@@ -213,7 +214,7 @@ check(!index.includes("Math.hypot(car.position.x-ZOO.x"), "no unconditional zone
 check(index.includes("step 371: squared pre-check")&&index.includes("step 371: DOM only on change"), "parking sensor light scan+HUD (step 371)");
 check(!index.includes("if(o.g.visible)sensorD=Math.min"), "no unconditional sensor sqrt (step 371)");
 
-check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===194, "194 area builder entries deferred until scene exists, chunked after first frame (step 397)");
+check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===196, "196 area builder entries deferred until scene exists, chunked after first frame (step 397)");
 check(!/(?<![\w.])buildTreasure\(\);/.test(index)&&!/(?<![\w.])buildMacedonia\(\);/.test(index), "no top-level builder call before scene exists (step 397)");
 
 check(index.includes('id="greeceBtn"')&&index.includes('id="greeceStats"'), "greece challenge button+stats exist for buildUI wiring (step 398)");
@@ -441,6 +442,8 @@ check(read("packaging/native/gen_project.py").includes("IPHONEOS_DEPLOYMENT_TARG
 check(read("packaging/native/App/AppDelegate.swift").includes("hasher.update(data: chunk)")&&!read("packaging/native/App/AppDelegate.swift").includes("Data(contentsOf: tmp)"), "native first-launch MD5 streamed in chunks, no whole-file load (step 500)");
 
 check(index.includes("_deferBuild(buildDesertCore);_deferBuild(buildDesertMid);_deferBuild(buildDesertYard)")&&index.includes("function buildDesertCore(){")&&index.includes("function buildDesertMid(){")&&index.includes("function buildDesertYard(){")&&!index.includes("function buildDesert(){"), "Desert split pending entries opening (step 501)");
+
+check(index.includes("_deferBuild(buildOceanCore);_deferBuild(buildOceanMid);_deferBuild(buildOceanYard)")&&index.includes("function buildOceanCore(){")&&index.includes("function buildOceanMid(){")&&index.includes("function buildOceanYard(){")&&!index.includes("function buildOcean(){"), "Ocean split pending entries opening (step 502)");
 
 // --- declined / forbidden content stays out ---
 for (const bad of ["BMW", "Mercedes", "ambulance", "underglow", "قطار"])

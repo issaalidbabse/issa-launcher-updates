@@ -26,7 +26,7 @@
   "pc:dist": "electron-builder --win portable --x64",
   "pc:pack": "electron-builder --dir"
  },
- "version": "3.205.0",
+ "version": "3.207.0",
  "main": "electron-main.js",
  "build": {
   "appId": "com.issa.cargame",
