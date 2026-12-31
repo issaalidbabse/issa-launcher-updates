@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGETS = {
     "icons/icon-192.png": (192, 192), "icons/icon-512.png": (512, 512),
     "packaging/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png": (1024, 1024),
+    "packaging/native/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png": (1024, 1024),
     "packaging/ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732.png": (2732, 2732),
     "packaging/ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-1.png": (2732, 2732),
     "packaging/ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732-2.png": (2732, 2732),

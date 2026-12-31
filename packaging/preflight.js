@@ -213,7 +213,7 @@ check(!index.includes("Math.hypot(car.position.x-ZOO.x"), "no unconditional zone
 check(index.includes("step 371: squared pre-check")&&index.includes("step 371: DOM only on change"), "parking sensor light scan+HUD (step 371)");
 check(!index.includes("if(o.g.visible)sensorD=Math.min"), "no unconditional sensor sqrt (step 371)");
 
-check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===158, "158 area builder entries deferred until scene exists, chunked after first frame (step 397)");
+check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===174, "174 area builder entries deferred until scene exists, chunked after first frame (step 397)");
 check(!/(?<![\w.])buildTreasure\(\);/.test(index)&&!/(?<![\w.])buildMacedonia\(\);/.test(index), "no top-level builder call before scene exists (step 397)");
 
 check(index.includes('id="greeceBtn"')&&index.includes('id="greeceStats"'), "greece challenge button+stats exist for buildUI wiring (step 398)");
@@ -395,6 +395,22 @@ check(index.includes("_deferBuild(buildPortugalCore);_deferBuild(buildPortugalMi
 check(index.includes("_deferBuild(buildSkiCore);_deferBuild(buildSkiMid);_deferBuild(buildSkiYard)")&&index.includes("function buildSkiCore(){")&&index.includes("function buildSkiMid(){")&&index.includes("function buildSkiYard(){")&&!index.includes("function buildSki(){"), "Ski split pending entries opening (step 480)");
 
 check(index.includes("_deferBuild(buildBelgiumCore);_deferBuild(buildBelgiumMid);_deferBuild(buildBelgiumYard)")&&index.includes("function buildBelgiumCore(){")&&index.includes("function buildBelgiumMid(){")&&index.includes("function buildBelgiumYard(){")&&!index.includes("function buildBelgium(){"), "Belgium split pending entries opening (step 481)");
+
+check(index.includes("_deferBuild(buildFranceCore);_deferBuild(buildFranceMid);_deferBuild(buildFranceYard)")&&index.includes("function buildFranceCore(){")&&index.includes("function buildFranceMid(){")&&index.includes("function buildFranceYard(){")&&!index.includes("function buildFrance(){"), "France split pending entries opening (step 482)");
+
+check(index.includes("_deferBuild(buildFarmCore);_deferBuild(buildFarmMid);_deferBuild(buildFarmYard)")&&index.includes("function buildFarmCore(){")&&index.includes("function buildFarmMid(){")&&index.includes("function buildFarmYard(){")&&!index.includes("function buildFarm(){"), "Farm split pending entries opening (step 483)");
+
+check(index.includes("_deferBuild(buildJapanCore);_deferBuild(buildJapanMid);_deferBuild(buildJapanYard)")&&index.includes("function buildJapanCore(){")&&index.includes("function buildJapanMid(){")&&index.includes("function buildJapanYard(){")&&!index.includes("function buildJapan(){"), "Japan split pending entries opening (step 484)");
+
+check(index.includes("_deferBuild(buildPalaceCore);_deferBuild(buildPalaceMid);_deferBuild(buildPalaceYard)")&&index.includes("function buildPalaceCore(){")&&index.includes("function buildPalaceMid(){")&&index.includes("function buildPalaceYard(){")&&!index.includes("function buildPalace(){"), "Palace split pending entries opening (step 485)");
+
+check(index.includes("_deferBuild(buildHollandCore);_deferBuild(buildHollandMid);_deferBuild(buildHollandYard)")&&index.includes("function buildHollandCore(){")&&index.includes("function buildHollandMid(){")&&index.includes("function buildHollandYard(){")&&!index.includes("function buildHolland(){"), "Holland split pending entries opening (step 486)");
+
+check(index.includes("_deferBuild(buildAustriaCore);_deferBuild(buildAustriaMid);_deferBuild(buildAustriaYard)")&&index.includes("function buildAustriaCore(){")&&index.includes("function buildAustriaMid(){")&&index.includes("function buildAustriaYard(){")&&!index.includes("function buildAustria(){"), "Austria split pending entries opening (step 487)");
+
+check(index.includes("_deferBuild(buildTurkeyCore);_deferBuild(buildTurkeyMid);_deferBuild(buildTurkeyYard)")&&index.includes("function buildTurkeyCore(){")&&index.includes("function buildTurkeyMid(){")&&index.includes("function buildTurkeyYard(){")&&!index.includes("function buildTurkey(){"), "Turkey split pending entries opening (step 488)");
+
+check(index.includes("_deferBuild(buildHalwaCore);_deferBuild(buildHalwaMid);_deferBuild(buildHalwaYard)")&&index.includes("function buildHalwaCore(){")&&index.includes("function buildHalwaMid(){")&&index.includes("function buildHalwaYard(){")&&!index.includes("function buildHalwa(){"), "Halwa split pending entries opening (step 489)");
 
 // --- declined / forbidden content stays out ---
 for (const bad of ["BMW", "Mercedes", "ambulance", "underglow", "قطار"])

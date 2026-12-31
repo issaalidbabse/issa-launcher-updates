@@ -42,3 +42,47 @@ workflows:
           test $(stat -f%z IssaCarGame-unsigned.ipa) -gt 10000000
     artifacts:
       - packaging/ios/App/IssaCarGame-unsigned.ipa
+  issa-car-game-native-ios:
+    name: Issa Car Game iOS native shell (unsigned IPA, no Capacitor)
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      node: 20
+    scripts:
+      - name: Fetch CC0 textures + generate audio/icons (repo is text-only)
+        script: |
+          set -e
+          node packaging/fetch-assets.js
+          python3 -m pip install --quiet numpy scipy pillow
+          python3 packaging/generate-audio.py
+          python3 packaging/generate-icons.py
+      - name: Assemble www (full realistic textures) + stage into native shell
+        script: |
+          set -e
+          node packaging/build-www.js
+          rm -rf packaging/native/App/www
+          cp -R packaging/www packaging/native/App/www
+          test -f packaging/native/App/www/index.html
+          test -f packaging/native/App/www/game.html
+          python3 packaging/native/gen_project.py
+      - name: Build unsigned IPA (pure Swift WKWebView, no pods/frameworks)
+        script: |
+          set -e
+          cd packaging/native
+          xcodebuild -project IssaCarGame.xcodeproj -scheme IssaCarGame \
+            -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build
+          APP=build/Build/Products/Release-iphoneos/IssaCarGame.app
+          test -d "$APP"
+          test -f "$APP/www/index.html"
+          test -f "$APP/www/game.html"
+          if [ -d "$APP/Frameworks" ]; then echo "unexpected embedded Frameworks"; ls "$APP/Frameworks"; exit 1; fi
+          rm -rf Payload IssaCarGame-native-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r -q IssaCarGame-native-unsigned.ipa Payload
+          ls -lh IssaCarGame-native-unsigned.ipa
+          test $(stat -f%z IssaCarGame-native-unsigned.ipa) -gt 10000000
+    artifacts:
+      - packaging/native/IssaCarGame-native-unsigned.ipa

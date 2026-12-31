@@ -7694,7 +7694,7 @@ function netTick(dt){
   rp.g.rotation.y+=dh*k})}
 
 // ===== in-game updates: version check against version.json, changelog, reload =====
-const GAME_VERSION='3.184.0',GAME_BUILD='31/12/2026';
+const GAME_VERSION='3.192.0',GAME_BUILD='31/12/2026';
 const UPD_KEY='issaCarGameUpdateV1';
 let updLatest=null,updBusy=false;
 function updPrefs(){try{return JSON.parse(localStorage.getItem(UPD_KEY))||{}}catch(e){return{}}}
@@ -9742,7 +9742,7 @@ _deferBuild(buildPlane);paintPlane();
 const FARM={x:-128,z:118};
 const farmAnimals=[],farmBales=[];let farmJob=null;
 function farmMat(c,r=.85){return new THREE.MeshStandardMaterial({color:c,roughness:r})}
-function buildFarm(){
+function buildFarmCore(){
  const dirt=new THREE.Mesh(new THREE.PlaneGeometry(58,46),farmMat(0x8a6f4d,1));
  dirt.rotation.x=-Math.PI/2;dirt.position.set(FARM.x,.02,FARM.z);dirt.receiveShadow=true;scene.add(dirt);
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(72,7),farmMat(0x7c6244,1));
@@ -9769,6 +9769,8 @@ function buildFarm(){
  const cap=new THREE.Mesh(new THREE.SphereGeometry(2.25,18,10,0,Math.PI*2,0,Math.PI/2),farmMat(0x9ca3af,.5));
  cap.position.set(FARM.x+24,11,FARM.z-12);cap.castShadow=true;scene.add(cap);
  colliders.push({x:FARM.x+24,z:FARM.z-12,hw:2.6,hd:2.6});
+}
+function buildFarmMid(){
  // fences: horse paddock (west) + cow paddock (east)
  function fence(cx,cz,w,d){
   const post=farmMat(0x8b5e34,.9),rail=farmMat(0xa97c50,.9);
@@ -9797,6 +9799,8 @@ function buildFarm(){
   wh.rotation.z=Math.PI/2;wh.position.set(w[0],w[2],w[1]);wh.castShadow=true;tr.add(wh)});
  cyl(.09,.09,1.6,farmMat(0x374151,.6),.7,2.6,1.4,tr);
  colliders.push({x:FARM.x+2,z:FARM.z-4,hw:1.6,hd:2.2});
+}
+function buildFarmYard(){
  // animals
  function quadruped(kind,x,z,bodyC,headC,scale){
   const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
@@ -9899,7 +9903,7 @@ setInterval(()=>{const now=Date.now();
   if(d<8){finishFarm();return}}
  if(farmJob&&farmJob.left<=0){farmJob=null;farmBales.forEach(b=>b.g.visible=false);
   msg('⏰ خلص وقت شغل المزرعة يا عيسى — جرّب مرة ثانية',5200)}},100);
-_deferBuild(buildFarm);
+_deferBuild(buildFarmCore);_deferBuild(buildFarmMid);_deferBuild(buildFarmYard); // step 483: farm core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 
 // ===== تلفريك عيسى وقمة عيسى =====
@@ -11185,7 +11189,7 @@ function palaceReward(left,total){return Math.round(3400+Math.max(0,left)*22+(to
 function paintPalace(){const el=$('palaceStats');if(el)el.textContent=
  '— خلصت التحدي '+S.palace.done+' مرة'+(S.palace.best?' • أسرع وقت '+Math.round(S.palace.best)+' ثانية':'')+
  ' • ربحت منه '+S.palace.earned+' • زرت القصر '+S.palace.visits+' مرة'}
-function buildPalace(){
+function buildPalaceCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),palaceMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,PALACE.z);conn.receiveShadow=true;scene.add(conn);
  const lawn=new THREE.Mesh(new THREE.CircleGeometry(54,44),palaceMat(0x15803d,.98));
@@ -11223,6 +11227,8 @@ function buildPalace(){
   cap.position.set(PALACE.x+t[0],19.5,PALACE.z+t[1]);cap.castShadow=true;scene.add(cap);
   box(.18,3.4,2.4,palaceMat(0xf8fafc,.8),PALACE.x+t[0],23.4,PALACE.z+t[1]+1.2);
   colliders.push({x:PALACE.x+t[0],z:PALACE.z+t[1],hw:3.8,hd:3.8})});
+}
+function buildPalaceMid(){
  // entrance arch west + royal guards (blue uniform, white cap) flanking carpet
  [[-36,-9],[-36,9]].forEach(a=>{
   cyl(.8,.95,9,palaceMat(0xfef3c7,.8),PALACE.x+a[0],4.5,PALACE.z+a[1],scene,14);
@@ -11259,6 +11265,8 @@ function buildPalace(){
    new THREE.MeshBasicMaterial({map:signTex(bd[0],'#1e3a8a','#fde68a'),side:THREE.DoubleSide}));
   plaque.position.set(PALACE.x+bd[2]-8,1.3,PALACE.z+bd[3]);plaque.rotation.y=-Math.PI/2;scene.add(plaque);
   colliders.push({x:PALACE.x+bd[2],z:PALACE.z+bd[3],hw:7.5,hd:5})});
+}
+function buildPalaceYard(){
  [[-48,-6],[46,-28],[44,44],[-14,48]].forEach(t=>{
   cyl(.26,.34,4.2,palaceMat(0x92400e,.95),PALACE.x+t[0],2.1,PALACE.z+t[1],scene,10);
   const c=new THREE.Mesh(new THREE.SphereGeometry(2.7,14,12),palaceMat(0x16a34a,.95));
@@ -11317,7 +11325,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! القصر كله إلك يا ملك عيسى',7500);return}
  if(palaceJob.left<=0){palaceJob=null;paintPalaceMeshes();
   msg('👑 خلص وقت تحدي المفاتيح يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildPalace);
+_deferBuild(buildPalaceCore);_deferBuild(buildPalaceMid);_deferBuild(buildPalaceYard); // step 485: palace core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== أكواريوم عيسى (oceanarium + glowing pearls challenge) =====
 const OCEAN={x:262,z:908};
@@ -13843,7 +13851,7 @@ function makeLollipop(x,z,color,scale){
  halwaAnim.push({pop:g,ph:x*.09+z*.04});
  colliders.push({x:x,z:z,hw:.8*scale,hd:.8*scale});
  return g}
-function buildHalwa(){
+function buildHalwaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),halwaMat(0x9a3412,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,HALWA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),halwaMat(0xfbcfe8,.95));
@@ -13867,6 +13875,8 @@ function buildHalwa(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(HALWA.x-59.4,15.8,HALWA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildHalwaMid(){
  // cupcake tower east: wrapper + frosting swirls + cherry + emblem
  const tx=HALWA.x+34,tz=HALWA.z-18;
  cyl(6.4,4.8,11,halwaMat(0x2563eb,.55),tx,5.5,tz,scene,18);
@@ -13895,6 +13905,8 @@ function buildHalwa(){
     halwaMat([0xef4444,0x22c55e,0x3b82f6,0xfacc15,0xec4899][i],.35));
    gum.position.set(hx-5+i*2.5,7.6,hz-4.4);scene.add(gum)}
   colliders.push({x:hx,z:hz,hw:5.8,hd:5.3})});
+}
+function buildHalwaYard(){
  // chocolate river north with biscuit bridge + marshmallow rocks
  const river=new THREE.Mesh(new THREE.PlaneGeometry(96,13),
   new THREE.MeshStandardMaterial({color:0x5b2c12,roughness:.25,metalness:.1,emissive:0x2a1206,emissiveIntensity:.5}));
@@ -13985,7 +13997,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! مدينة الحلوى كلها بتحتفل فيك يا عيسى',7500);return}
  if(halwaJob.left<=0){halwaJob=null;paintHalwaMeshes();
   msg('🍬 خلص وقت تحدي الحلوى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildHalwa);
+_deferBuild(buildHalwaCore);_deferBuild(buildHalwaMid);_deferBuild(buildHalwaYard); // step 489: halwa core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الغربية (western cowboy town + golden sheriff stars challenge) =====
 const COWBOY={x:262,z:2408};
@@ -15454,7 +15466,7 @@ function makeSakura(x,z,h){
  japanAnim.push({sakura:g,ph:x*.08+z*.05});
  colliders.push({x,z,hw:1,hd:1});
  return g}
-function buildJapan(){
+function buildJapanCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),japanMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,JAPAN.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),japanMat(0xa7c98b,.98));
@@ -15481,6 +15493,9 @@ function buildJapan(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.5,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(JAPAN.x-59.2,18.2,JAPAN.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildJapanMid(){
+  const red=japanMat(0xdc2626,.7);
  // five-storey pagoda north
  const tx=JAPAN.x-2,tz=JAPAN.z+42;
  box(17,1.4,17,japanMat(0xd6d3d1,.9),tx,.7,tz);
@@ -15520,6 +15535,9 @@ function buildJapan(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  bEmb.position.set(px2-1.7,2.6,pz2);bEmb.rotation.y=-Math.PI/2;scene.add(bEmb);
  colliders.push({x:px2-8,z:pz2,hw:5,hd:12},{x:px2+8,z:pz2,hw:5,hd:12});
+}
+function buildJapanYard(){
+  const red=japanMat(0xdc2626,.7);
  // bamboo grove east + mount fuji silhouette
  for(let i=0;i<26;i++){
   const bx=JAPAN.x+34+(i%6)*3.4,bz=JAPAN.z-26+Math.floor(i/6)*7+((i*37)%5);
@@ -15611,7 +15629,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى اليابانية يا عيسى',7500);return}
  if(japanJob.left<=0){japanJob=null;paintJapanMeshes();
   msg('⛩️ خلص وقت تحدي فوانيس عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildJapan);
+_deferBuild(buildJapanCore);_deferBuild(buildJapanMid);_deferBuild(buildJapanYard); // step 484: japan core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الصينية (chinese city + golden dragon pearls challenge) =====
 const CHINA={x:262,z:3208};
@@ -16297,7 +16315,7 @@ function makeCoffeeCup(scale){
   new THREE.MeshBasicMaterial({color:0x2563eb}));
  gem.position.set(0,1.25,1.35);g.add(gem);
  g.scale.setScalar(scale||1);return g}
-function buildTurkey(){
+function buildTurkeyCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),turkeyMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,TURKEY.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),turkeyMat(0xe8dcc3,.98));
@@ -16325,6 +16343,9 @@ function buildTurkey(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(TURKEY.x-59.6,16.8,TURKEY.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildTurkeyMid(){
+ const red=turkeyMat(0xdc2626,.7),white=turkeyMat(0xffffff,.85);
  // blue mosque east: big dome + 4 minarets + emblem + sign
  const mx=TURKEY.x+32,mz=TURKEY.z;
  box(24,12,24,turkeyMat(0xf5ead2,.9),mx,6,mz);
@@ -16358,6 +16379,9 @@ function buildTurkey(){
   new THREE.MeshBasicMaterial({map:signTex('🧿 بازار عيسى الكبير','#991b1b','#fef2f2'),side:THREE.DoubleSide}));
  bSign.position.set(bx,6,bz-6.7);bSign.rotation.y=Math.PI;scene.add(bSign);
  colliders.push({x:bx,z:bz,hw:17.4,hd:7});
+}
+function buildTurkeyYard(){
+ const red=turkeyMat(0xdc2626,.7),white=turkeyMat(0xffffff,.85);
  // strait water strip south + suspension bridge
  const water=new THREE.Mesh(new THREE.PlaneGeometry(64,13),
   new THREE.MeshStandardMaterial({color:0x0ea5e9,roughness:.12,metalness:.35}));
@@ -16438,7 +16462,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى التركية يا عيسى',7500);return}
  if(turkeyJob.left<=0){turkeyJob=null;paintTurkeyMeshes();
   msg('☕ خلص وقت تحدي فناجين عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildTurkey);
+_deferBuild(buildTurkeyCore);_deferBuild(buildTurkeyMid);_deferBuild(buildTurkeyYard); // step 488: turkey core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الإسبانية (spanish city + golden flamenco fans challenge) =====
 const SPAIN={x:262,z:3608};
@@ -16670,7 +16694,7 @@ function makeCroissant(scale){
   new THREE.MeshBasicMaterial({color:0x2563eb}));
  dot.position.set(0,2.75,.75);g.add(dot);
  g.scale.setScalar(scale||1);return g}
-function buildFrance(){
+function buildFranceCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),franceMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,FRANCE.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),franceMat(0xe8e2d4,.98));
@@ -16716,6 +16740,10 @@ function buildFrance(){
   new THREE.MeshBasicMaterial({map:signTex('🗼 برج عيسى الحديدي','#1e3a8a','#eff6ff'),side:THREE.DoubleSide}));
  tSign.position.set(tx-9,2.6,tz);tSign.rotation.y=-Math.PI/2;scene.add(tSign);
  colliders.push({x:tx,z:tz,hw:7.5,hd:7.5});
+}
+function buildFranceMid(){
+ const blue=franceMat(0x1d4ed8,.7),white=franceMat(0xffffff,.85),red=franceMat(0xdc2626,.7);
+
  // triumphal arch SE: two pillars + top + emblem
  const ax=FRANCE.x+26,az=FRANCE.z-34,stone=franceMat(0xe7ddc8,.9);
  [-7,7].forEach(dz=>{box(7,17,5,stone,ax,8.5,az+dz);
@@ -16744,6 +16772,10 @@ function buildFrance(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  pEmb.position.set(px3,5.2,pz3-18.8);pEmb.rotation.y=Math.PI;scene.add(pEmb);
  colliders.push({x:px3,z:pz3,hw:8.5,hd:8.5});
+}
+function buildFranceYard(){
+ const blue=franceMat(0x1d4ed8,.7),white=franceMat(0xffffff,.85),red=franceMat(0xdc2626,.7);
+
  // stalls + trees + lamps
  [['🥐 مخبز عيسى',-24,-58],['🧀 أجبان عيسى',14,58],['🌸 عطور عيسى',-42,26]].forEach(st=>{
   const stx=FRANCE.x+st[1],stz=FRANCE.z+st[2];
@@ -16818,7 +16850,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الفرنسية يا عيسى',7500);return}
  if(franceJob.left<=0){franceJob=null;paintFranceMeshes();
   msg('🥐 خلص وقت تحدي كرواسون عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildFrance);
+_deferBuild(buildFranceCore);_deferBuild(buildFranceMid);_deferBuild(buildFranceYard); // step 482: France core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الإيطالية (italian city + golden pizzas challenge) =====
 const ITALY={x:262,z:3808};
@@ -17379,7 +17411,7 @@ function makeTulip(scale){
   const leaf=new THREE.Mesh(new THREE.ConeGeometry(.4,1.9,6),hollandMat(0x22c55e,.9));
   leaf.position.set(sd*.7,1.2,0);leaf.rotation.z=sd*.7;g.add(leaf)});
  g.scale.setScalar(scale||1);return g}
-function buildHolland(){
+function buildHollandCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),hollandMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,HOLLAND.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),hollandMat(0x86b06a,.98));
@@ -17407,6 +17439,9 @@ function buildHolland(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(HOLLAND.x-60.2,14.5,HOLLAND.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildHollandMid(){
+ const orange=hollandMat(0xea580c,.7),cream=hollandMat(0xf5ead2,.9);
  // big windmill east with rotating sails
  const wx=HOLLAND.x+38,wz=HOLLAND.z-16;
  cyl(4.2,6,17,hollandMat(0x8a6d4b,.92),wx,8.5,wz,scene,14);
@@ -17446,6 +17481,9 @@ function buildHolland(){
    win.position.set(hx+dx,wy,hz-4.1);scene.add(win);
    hollandAnim.push({win})}));
   colliders.push({x:hx,z:hz,hw:4.8,hd:4.3})});
+}
+function buildHollandYard(){
+ const orange=hollandMat(0xea580c,.7),cream=hollandMat(0xf5ead2,.9);
  // tulip fields: coloured rows of small tulips SE + SW
  [[34,34],[-38,-62]].forEach(fld=>{
   const fx=HOLLAND.x+fld[0],fz=HOLLAND.z+fld[1];
@@ -17524,7 +17562,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الهولندية يا عيسى',7500);return}
  if(hollandJob.left<=0){hollandJob=null;paintHollandMeshes();
   msg('🌷 خلص وقت تحدي توليب عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildHolland);
+_deferBuild(buildHollandCore);_deferBuild(buildHollandMid);_deferBuild(buildHollandYard); // step 486: holland core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى السويسرية (swiss city + golden chocolate challenge) =====
 const SWISS={x:262,z:4208};
@@ -17710,7 +17748,7 @@ function makeCakeSlice(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.5,.42);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildAustria(){
+function buildAustriaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),austriaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,AUSTRIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),austriaMat(0x7fae62,.98));
@@ -17738,6 +17776,9 @@ function buildAustria(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(AUSTRIA.x-60.2,14.5,AUSTRIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildAustriaMid(){
+ const red=austriaMat(0xdc2626,.7),white=austriaMat(0xf8fafc,.8),wood=austriaMat(0x7c4a21,.92),cream=austriaMat(0xf5ead2,.9);
  // imperial palace east with golden dome + beacon
  const px2=AUSTRIA.x+40,pz2=AUSTRIA.z-14;
  box(34,14,16,cream,px2,7,pz2);
@@ -17778,6 +17819,9 @@ function buildAustria(){
     new THREE.MeshBasicMaterial({color:0xfde68a,side:THREE.DoubleSide}));
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildAustriaYard(){
+ const red=austriaMat(0xdc2626,.7),white=austriaMat(0xf8fafc,.8),wood=austriaMat(0x7c4a21,.92),cream=austriaMat(0xf5ead2,.9);
  // garden trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const tx=AUSTRIA.x+pp[0],tz=AUSTRIA.z+pp[1],th=7+(pi%3)*1.6;
@@ -17853,7 +17897,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى النمساوية يا عيسى',7500);return}
  if(austriaJob.left<=0){austriaJob=null;paintAustriaMeshes();
   msg('🍰 خلص وقت تحدي كعكة عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildAustria);
+_deferBuild(buildAustriaCore);_deferBuild(buildAustriaMid);_deferBuild(buildAustriaYard); // step 487: austria core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى البرتغالية (portugal city + golden nata challenge) =====
 const PORTUGAL={x:262,z:4408};
