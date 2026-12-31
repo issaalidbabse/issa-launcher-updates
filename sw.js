@@ -1,8 +1,8 @@
 // Issa car game service worker — offline after first online load.
 // Core files are precached; textures/CDN files are cached as they are fetched
 // (cache-first), so the big asset set is only stored once actually used.
-const CACHE = 'issa-car-game-v3.31.0';
-const CORE = ['./', './index.html', './version.json', './manifest.webmanifest',
+const CACHE = 'issa-car-game-v3.107.0';
+const CORE = ['./', './index.html', './game.html', './version.json', './manifest.webmanifest',
               './icons/icon-192.png', './icons/icon-512.png',
               './vendor/three.module.js', './vendor/addons/loaders/RGBELoader.js'];
 self.addEventListener('install', e => {

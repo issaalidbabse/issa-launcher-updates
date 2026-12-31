@@ -24,7 +24,7 @@ workflows:
           set -e
           cd packaging
           npm install
-          npm run sync:ios # full realistic textures kept
+          npm run sync:ios # full realistic textures kept in the IPA, incl. _4k/_nor/_rough (step 396); opening handled by tiny boot + loading bar + progressive load, never by trimming
       - name: Build unsigned IPA
         script: |
           set -e

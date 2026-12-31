@@ -12,7 +12,7 @@ function copy(src, dst) {
   if (st.isDirectory()) {
     fs.mkdirSync(dst, { recursive: true });
     for (const n of fs.readdirSync(src)) copy(path.join(src, n), path.join(dst, n));
-  } else { if(process.env.IOS_TRIM==="1" && /(_4k|_nor|_rough)\.jpg$/.test(src)) return; fs.copyFileSync(src, dst); bytes += st.size; count++; }
+  } else { fs.copyFileSync(src, dst); bytes += st.size; count++; } // step 396: copy every texture incl. _4k/_nor/_rough, no exclusion
 }
 for (const f of FILES) copy(path.join(SRC, f), path.join(DST, f));
 for (const d of DIRS) copy(path.join(SRC, d), path.join(DST, d));
