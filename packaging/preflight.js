@@ -128,7 +128,7 @@ check(index.includes("iOS lazy audio queue (step 348)"), "iOS audio loads sequen
 check(index.includes("iOS shared texture decode (step 349)"), "iOS repeat variants share one texture decode per file");
 check(index.includes("iOS quality guard (step 350)")&&index.includes("const shadows=!IS_IOS"), "iOS applyQuality keeps shadows off and caps far/pixelRatio");
 check(!read("codemagic.yaml").includes("IOS_TRIM")&&read("codemagic.yaml").includes("npm run sync:ios"), "Codemagic iOS sync keeps full _4k/_nor/_rough textures, no trim (step 396)");
-check(!read("packaging/build-www.js").includes("IOS_TRIM")&&read("packaging/build-www.js").includes("step 396: copy every texture"), "build-www copies every texture incl. _4k/_nor/_rough, no exclusion (step 396)");
+check(!read("packaging/build-www.js").includes("IOS_TRIM")&&read("packaging/build-www.js").includes("assets-manifest.json")&&read("packaging/build-www.js").includes("fetch-assets.js"), "build-www no trim: full textures bundled or split-manifest download (step 498)");
 check(index.includes("no service worker in native app (step 352)"), "native iOS app never registers service worker (step 352)");
 check(sw.includes("'./game.html'"), "PWA service worker precaches game.html for offline (step 352)");
 check(index.includes("iOS resized texture decode (step 353)")&&index.includes("resizeWidth:maxDim"), "iOS textures decode at target size, no full 2048px bitmap (step 353)");
@@ -213,7 +213,7 @@ check(!index.includes("Math.hypot(car.position.x-ZOO.x"), "no unconditional zone
 check(index.includes("step 371: squared pre-check")&&index.includes("step 371: DOM only on change"), "parking sensor light scan+HUD (step 371)");
 check(!index.includes("if(o.g.visible)sensorD=Math.min"), "no unconditional sensor sqrt (step 371)");
 
-check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===188, "188 area builder entries deferred until scene exists, chunked after first frame (step 397)");
+check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===192, "192 area builder entries deferred until scene exists, chunked after first frame (step 397)");
 check(!/(?<![\w.])buildTreasure\(\);/.test(index)&&!/(?<![\w.])buildMacedonia\(\);/.test(index), "no top-level builder call before scene exists (step 397)");
 
 check(index.includes('id="greeceBtn"')&&index.includes('id="greeceStats"'), "greece challenge button+stats exist for buildUI wiring (step 398)");
@@ -308,7 +308,7 @@ check(index.includes("_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands
 
 check(index.includes("_pendingBuilds.push(buildCinema,buildZooGrounds,...ZOO_ENCS.map")&&index.includes("function buildZooEnclosure(kind,label,bg,i)"), "ios zoo grounds enclosure trees split opening (step 437)");
 
-check(index.includes("setTimeout(step,IS_IOS?50:0)"), "ios pending build breather opening (step 438)");
+check(index.includes("setTimeout(step,IS_IOS?80:0)"), "ios pending build breather opening (step 438)");
 
 check(index.includes("_deferBuild(buildSirkCore);_deferBuild(buildSirkActs);_deferBuild(buildSirkFair)")&&index.includes("function buildSirkCore(){")&&index.includes("function buildSirkActs(){")&&index.includes("function buildSirkFair(){")&&!index.includes("function buildSirk(){"), "circus split pending entries opening (step 439)");
 
@@ -425,6 +425,17 @@ check(index.includes("_deferBuild(buildGreeceCore);_deferBuild(buildGreeceMid);_
 check(index.includes("_deferBuild(buildBotanicalCore);_deferBuild(buildBotanicalMid);_deferBuild(buildBotanicalYard)")&&index.includes("function buildBotanicalCore(){")&&index.includes("function buildBotanicalMid(){")&&index.includes("function buildBotanicalYard(){")&&!index.includes("function buildBotanical(){"), "Botanical split pending entries opening (step 495)");
 
 check(index.includes("_deferBuild(buildVolcCore);_deferBuild(buildVolcMid);_deferBuild(buildVolcYard)")&&index.includes("function buildVolcCore(){")&&index.includes("function buildVolcMid(){")&&index.includes("function buildVolcYard(){")&&!index.includes("function buildVolc(){"), "Volcano split pending entries opening (step 496)");
+
+check(index.includes("_deferBuild(buildCastleCore);_deferBuild(buildCastleMid);_deferBuild(buildCastleYard)")&&index.includes("function buildCastleCore(){")&&index.includes("function buildCastleMid(){")&&index.includes("function buildCastleYard(){")&&!index.includes("function buildCastle(){"), "Castle split pending entries opening (step 497)");
+
+check(index.includes("_deferBuild(buildKartCore);_deferBuild(buildKartMid);_deferBuild(buildKartYard)")&&index.includes("function buildKartCore(){")&&index.includes("function buildKartMid(){")&&index.includes("function buildKartYard(){")&&!index.includes("function buildKart(){"), "Kart split pending entries opening (step 498)");
+
+// --- opening crash root cause: UIScene life cycle (step 499) ---
+check(read("packaging/native/App/Info.plist").includes("UIApplicationSceneManifest")&&read("packaging/native/App/Info.plist").includes("$(PRODUCT_MODULE_NAME).SceneDelegate"), "native Info.plist scene manifest + SceneDelegate (step 499)");
+check(read("packaging/native/App/AppDelegate.swift").includes("class SceneDelegate: UIResponder, UIWindowSceneDelegate")&&read("packaging/native/App/AppDelegate.swift").includes("configurationForConnecting"), "native SceneDelegate owns window (step 499)");
+check(read("packaging/ios/App/App/Info.plist").includes("UIApplicationSceneManifest")&&read("packaging/ios/App/App/Info.plist").includes("$(PRODUCT_MODULE_NAME).SceneDelegate"), "capacitor Info.plist scene manifest + SceneDelegate (step 499)");
+check(read("packaging/ios/App/App/AppDelegate.swift").includes("class SceneDelegate: UIResponder, UIWindowSceneDelegate")&&read("packaging/ios/App/App/AppDelegate.swift").includes("configurationForConnecting"), "capacitor SceneDelegate owns window (step 499)");
+check(read("packaging/native/gen_project.py").includes("IPHONEOS_DEPLOYMENT_TARGET = 17.0")&&!read("packaging/native/IssaCarGame.xcodeproj/project.pbxproj").includes("IPHONEOS_DEPLOYMENT_TARGET = 15.0"), "scene lifecycle pinned native+capacitor, native deployment 17 (step 499)");
 
 // --- declined / forbidden content stays out ---
 for (const bad of ["BMW", "Mercedes", "ambulance", "underglow", "قطار"])
