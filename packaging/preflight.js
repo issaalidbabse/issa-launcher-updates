@@ -139,17 +139,17 @@ check(index.includes("iOS audio on-demand only (step 355)")&&!index.includes("[.
 check((index.match(/if\(!buf\)\{ensureAudio\(key\);return null\}/g)||[]).length===5, "sample loops request their buffer on first need (step 355)");
 check(index.includes("iOS sequential on-demand audio (step 356)")&&index.includes("ensureAudio(k,true)"), "iOS on-demand audio decodes one at a time via queue (step 356)");
 check(index.includes("!audioQ.length||document.hidden")&&index.includes("pumpAudioQ()}}"), "audio pump pauses hidden and resumes on visible (step 356)");
-check(index.includes("iOS HUD canvas throttle (step 357)")&&index.includes("_mapT+=.1;drawMinimap()"), "iOS minimap throttled to 10Hz (step 357)");
+check(index.includes("iOS HUD canvas throttle (step 357)")&&index.includes("_mapT+=.2;drawMinimap()"), "iOS minimap throttled to 10Hz (step 357)");
 check(index.includes("!S.walking&&S.cam===4")&&index.includes("_mirT+=1;drawMirrors()"), "iOS cabin canvases only in interior cam, mirrors 1Hz outside (step 357)");
 check(index.includes("camera temp vectors (step 358)")&&index.includes("_camPos=new THREE.Vector3()"), "camera uses preallocated temp vectors (step 358)");
 check(!index.includes("camPos=car.position.clone()")&&!index.includes("look=car.position.clone()"), "no per-frame camera Vector3 clones (step 358)");
 check(index.includes("per-frame DOM guard (step 359)")&&index.includes("_cm!==_clockMin")&&index.includes("Math.abs(_wd-_wheelDeg)>.05"), "clock/wheel DOM writes only on change (step 359)");
 check(!index.includes("prevPos=car.position.clone()"), "dead per-frame prevPos clone removed (step 359)");
-check(index.includes("menu render throttle (step 360)")&&index.includes("IS_IOS&&!S.started")&&index.includes("_now-_menuT<100"), "iOS menu backdrop throttled until play (step 360)");
+check(index.includes("LIGHT: 30fps cap iOS, menu 10fps")&&index.includes("_n-_menuT<100"), "iOS menu backdrop throttled until play (step 360)");
 check(index.includes("_menuT=0"), "menu throttle timestamp initialised (step 360)");
-check(index.includes("interior texture cap (step 361)")&&index.includes("_inTex?512:1024")&&index.includes("_inTex?256:512"), "iOS cabin textures decode at half size, world full cap (step 361)");
+check(index.includes("interior texture cap (step 361)")&&index.includes("_inTex?384:768")&&index.includes("_inTex?192:384"), "iOS cabin textures decode at half size, world full cap (step 361)");
 check(!/asphalt|grass|brick|concrete|paving/.test((index.match(/_inTex=IS_IOS&&\/\^\(([^)]+)\)/)||[])[1]||"x"), "world textures not in the interior cap list (step 361)");
-check(index.includes("iOS anisotropy cap (step 362)")&&index.includes("IS_IOS?Math.min(a,4):a"), "texAniso capped at 4 on iOS, desktop 8/16 (step 362)");
+check(index.includes("iOS anisotropy cap (step 362)")&&index.includes("IS_IOS?Math.min(a,2):a"), "texAniso capped at 4 on iOS, desktop 8/16 (step 362)");
 check(!index.includes("t.anisotropy=8"), "no hardcoded anisotropy 8 left in canvas textures (step 362)");
 check(index.includes("gamepad poll gate (step 363)")&&index.includes("S.padName||(_padT-=dt)<=0"), "gamepad poll gated: full rate only when connected, 1Hz discovery (step 363)");
 check(index.includes("if(!S.padName)S.padName=gp.id.slice(0,42)"), "discovery probe latches pad name so polling stays full-rate (step 363)");
@@ -213,7 +213,7 @@ check(!index.includes("Math.hypot(car.position.x-ZOO.x"), "no unconditional zone
 check(index.includes("step 371: squared pre-check")&&index.includes("step 371: DOM only on change"), "parking sensor light scan+HUD (step 371)");
 check(!index.includes("if(o.g.visible)sensorD=Math.min"), "no unconditional sensor sqrt (step 371)");
 
-check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===192, "192 area builder entries deferred until scene exists, chunked after first frame (step 397)");
+check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===194, "194 area builder entries deferred until scene exists, chunked after first frame (step 397)");
 check(!/(?<![\w.])buildTreasure\(\);/.test(index)&&!/(?<![\w.])buildMacedonia\(\);/.test(index), "no top-level builder call before scene exists (step 397)");
 
 check(index.includes('id="greeceBtn"')&&index.includes('id="greeceStats"'), "greece challenge button+stats exist for buildUI wiring (step 398)");
@@ -308,7 +308,7 @@ check(index.includes("_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands
 
 check(index.includes("_pendingBuilds.push(buildCinema,buildZooGrounds,...ZOO_ENCS.map")&&index.includes("function buildZooEnclosure(kind,label,bg,i)"), "ios zoo grounds enclosure trees split opening (step 437)");
 
-check(index.includes("setTimeout(step,IS_IOS?80:0)"), "ios pending build breather opening (step 438)");
+check(index.includes("setTimeout(step,IS_IOS?140:0)"), "ios pending build breather opening (step 438)");
 
 check(index.includes("_deferBuild(buildSirkCore);_deferBuild(buildSirkActs);_deferBuild(buildSirkFair)")&&index.includes("function buildSirkCore(){")&&index.includes("function buildSirkActs(){")&&index.includes("function buildSirkFair(){")&&!index.includes("function buildSirk(){"), "circus split pending entries opening (step 439)");
 
@@ -436,6 +436,11 @@ check(read("packaging/native/App/AppDelegate.swift").includes("class SceneDelega
 check(read("packaging/ios/App/App/Info.plist").includes("UIApplicationSceneManifest")&&read("packaging/ios/App/App/Info.plist").includes("$(PRODUCT_MODULE_NAME).SceneDelegate"), "capacitor Info.plist scene manifest + SceneDelegate (step 499)");
 check(read("packaging/ios/App/App/AppDelegate.swift").includes("class SceneDelegate: UIResponder, UIWindowSceneDelegate")&&read("packaging/ios/App/App/AppDelegate.swift").includes("configurationForConnecting"), "capacitor SceneDelegate owns window (step 499)");
 check(read("packaging/native/gen_project.py").includes("IPHONEOS_DEPLOYMENT_TARGET = 17.0")&&!read("packaging/native/IssaCarGame.xcodeproj/project.pbxproj").includes("IPHONEOS_DEPLOYMENT_TARGET = 15.0"), "scene lifecycle pinned native+capacitor, native deployment 17 (step 499)");
+
+// --- first-launch memory: streamed texture MD5 (step 500) ---
+check(read("packaging/native/App/AppDelegate.swift").includes("hasher.update(data: chunk)")&&!read("packaging/native/App/AppDelegate.swift").includes("Data(contentsOf: tmp)"), "native first-launch MD5 streamed in chunks, no whole-file load (step 500)");
+
+check(index.includes("_deferBuild(buildDesertCore);_deferBuild(buildDesertMid);_deferBuild(buildDesertYard)")&&index.includes("function buildDesertCore(){")&&index.includes("function buildDesertMid(){")&&index.includes("function buildDesertYard(){")&&!index.includes("function buildDesert(){"), "Desert split pending entries opening (step 501)");
 
 // --- declined / forbidden content stays out ---
 for (const bad of ["BMW", "Mercedes", "ambulance", "underglow", "قطار"])

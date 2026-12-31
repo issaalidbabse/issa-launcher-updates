@@ -211,9 +211,9 @@ let renderer,scene,camera,car,player,police,planeFly,houses=[],interior=null,clo
 const _pendingBuilds=[];
 function _deferBuild(f){if(scene)f();else _pendingBuilds.push(f)}
 function _runPendingBuilds(){let i=0;const step=()=>{const t0=performance.now();
- while(i<_pendingBuilds.length&&performance.now()-t0<(IS_IOS?6:12)){
+ while(i<_pendingBuilds.length&&performance.now()-t0<(IS_IOS?4:12)){ /* LIGHT: smaller iOS build chunks */
   try{_pendingBuilds[i]()}catch(e){console.error('area build skipped',e)}i++}
- if(i<_pendingBuilds.length)setTimeout(step,IS_IOS?80:0)};step()} // step 438: iOS breather between area-build chunks so opening render/texture decode is not starved; desktop unchanged
+ if(i<_pendingBuilds.length)setTimeout(step,IS_IOS?140:0)};step()} // step 438: iOS breather between area-build chunks so opening render/texture decode is not starved; desktop unchanged
 let leafMats=[],balloons=[],fireworks=[],festStars=[],ferris=null,snowGround=null;const FEST={x:60,z:-120};const MARKET={x:60,z:46};const BANK={x:62,z:-58};const SHOWROOM={x:-68,z:-178};let showTurn=null;const ATMS=[[13,8,'وسط المدينة'],[-98,-108,'مول عيسى'],[-84,44,'مطار عيسى'],[124,44,'استراحة عيسى']];
 let ducks=[],fountainJets=[],swingSeat=null;const MALL={x:-112,z:-122},PARK={x:-112,z:-168};
 const SCHOOL={x:108,z:-72};const REST={x:132,z:52};const PSTATION={x:40,z:82};const HARBOR={x:72,z:-236};const STADIUM={x:38,z:168};const CINEMA={x:-62,z:178};const ZOO={x:118,z:-162};let zooAnimals=[],zooSigns=[];let filmTex=null,filmCtx=null,projBeam=null,filmT=0;let ball=null,ballVel={x:0,z:0},boardTex=null;let radarCams=[];let boats=[],buoys=[],lhBeam=null;let schoolCones=[],schoolGate=null,instructor=null,instrArm=null;
@@ -225,7 +225,7 @@ const places=[
  {id:'b2',type:'بزنس',name:'محطة بنزين',price:40000,pos:[24,-35],icon:'⛽',income:900},
  {id:'b3',type:'بزنس',name:'كراج تعديل',price:35000,pos:[-24,35],icon:'🔧',income:800}];
 const CARS=[
- {id:'issa330',name:'سيارة عيسى 330',desc:'سيدان رياضية • شعار عيسى الأزرق والأبيض',color:0x123a7a,top:52,accel:1,brake:1,grip:1,sx:1,sy:1,sz:1,electric:false,price:0},
+ {id:'issa330',name:'سيارة عيسى 330',desc:'سيدان رياضية • شعار عيسى الأزرق والأبيض',color:0x1a4fa3,top:52,accel:1,brake:1,grip:1,sx:1,sy:1,sz:1,electric:false,price:0},
  {id:'suv',name:'جيب عائلي كبير',desc:'عالي وثقيل • ثابت عالطريق الوعر',color:0x334155,top:44,accel:.78,brake:.9,grip:1.08,offroad:.8,sx:1.08,sy:1.38,sz:1.05,electric:false,price:60000},
  {id:'coupe',name:'كوبيه سباق',desc:'خفيفة وسريعة • درفت أقوى',color:0xb91c1c,top:66,accel:1.35,brake:1.2,grip:.9,sx:1.02,sy:.82,sz:.96,electric:false,price:95000},
  {id:'ev',name:'كهربا صامتة',desc:'عزم فوري • شحن بدل بنزين',color:0xe5e7eb,top:56,accel:1.22,brake:1.1,grip:1.04,sx:1.01,sy:.95,sz:1,electric:true,price:80000},
@@ -457,14 +457,14 @@ function applyTuneVisual(){if(car&&car.userData.rimStyleGroups)
 const texLoader=new THREE.TextureLoader();
 const HQ_TEX={'asphalt_diff.jpg':'asphalt_diff_4k.jpg','asphalt_nor.jpg':'asphalt_nor_4k.jpg','brick_diff.jpg':'brick_diff_4k.jpg','plaster_diff.jpg':'plaster_diff_4k.jpg','rock_diff.jpg':'rock_diff_4k.jpg','concrete_diff.jpg':'concrete_diff_4k.jpg','leather_nor.jpg':'leather_nor_4k.jpg','carpet_diff.jpg':'carpet_diff_4k.jpg','carpet_nor.jpg':'carpet_nor_4k.jpg','walnut_diff.jpg':'walnut_diff_4k.jpg','walnut_nor.jpg':'walnut_nor_4k.jpg','suede_diff.jpg':'suede_diff_4k.jpg','suede_nor.jpg':'suede_nor_4k.jpg','leather_diff.jpg':'leather_diff_4k.jpg','track_diff.jpg':'track_diff_4k.jpg','track_nor.jpg':'track_nor_4k.jpg','grass_diff.jpg':'grass_diff_4k.jpg','grass_nor.jpg':'grass_nor_4k.jpg','brick_nor.jpg':'brick_nor_4k.jpg','plaster_nor.jpg':'plaster_nor_4k.jpg','concrete_nor.jpg':'concrete_nor_4k.jpg','rock_nor.jpg':'rock_nor_4k.jpg','roof_diff.jpg':'roof_diff_4k.jpg','roof_nor.jpg':'roof_nor_4k.jpg','forest_diff.jpg':'forest_diff_4k.jpg','forest_nor.jpg':'forest_nor_4k.jpg','wood_diff.jpg':'wood_diff_4k.jpg','wood_nor.jpg':'wood_nor_4k.jpg','sand_diff.jpg':'sand_diff_4k.jpg','sand_nor.jpg':'sand_nor_4k.jpg','snow_diff.jpg':'snow_diff_4k.jpg','snow_nor.jpg':'snow_nor_4k.jpg','metal_nor.jpg':'metal_nor_4k.jpg','paving_diff.jpg':'paving_diff_4k.jpg','paving_nor.jpg':'paving_nor_4k.jpg','rubber_diff.jpg':'rubber_diff_4k.jpg','rubber_nor.jpg':'rubber_nor_4k.jpg','gravel_diff.jpg':'gravel_diff_4k.jpg','gravel_nor.jpg':'gravel_nor_4k.jpg','mud_diff.jpg':'mud_diff_4k.jpg','mud_nor.jpg':'mud_nor_4k.jpg','bark_diff.jpg':'bark_diff_4k.jpg','bark_nor.jpg':'bark_nor_4k.jpg','leaves_diff.jpg':'leaves_diff_4k.jpg','leaves_nor.jpg':'leaves_nor_4k.jpg','wool_diff.jpg':'wool_diff_4k.jpg','wool_nor.jpg':'wool_nor_4k.jpg','cord_diff.jpg':'cord_diff_4k.jpg','cord_nor.jpg':'cord_nor_4k.jpg','wheel_diff.jpg':'wheel_diff_4k.jpg','wheel_nor.jpg':'wheel_nor_4k.jpg','belt_diff.jpg':'belt_diff_4k.jpg','belt_nor.jpg':'belt_nor_4k.jpg','velvet_diff.jpg':'velvet_diff_4k.jpg','velvet_nor.jpg':'velvet_nor_4k.jpg','plaid_diff.jpg':'plaid_diff_4k.jpg','plaid_nor.jpg':'plaid_nor_4k.jpg','jacquard_diff.jpg':'jacquard_diff_4k.jpg','jacquard_nor.jpg':'jacquard_nor_4k.jpg','waffle_nor.jpg':'waffle_nor_4k.jpg','boucle_diff.jpg':'boucle_diff_4k.jpg','boucle_nor.jpg':'boucle_nor_4k.jpg','linen_diff.jpg':'linen_diff_4k.jpg','linen_nor.jpg':'linen_nor_4k.jpg','insert_diff.jpg':'insert_diff_4k.jpg','insert_nor.jpg':'insert_nor_4k.jpg','plate_diff.jpg':'plate_diff_4k.jpg','heatmetal_diff.jpg':'heatmetal_diff_4k.jpg','heatmetal_nor.jpg':'heatmetal_nor_4k.jpg','trim_diff.jpg':'trim_diff_4k.jpg','trim_nor.jpg':'trim_nor_4k.jpg','liner_diff.jpg':'liner_diff_4k.jpg','liner_nor.jpg':'liner_nor_4k.jpg','engine_diff.jpg':'engine_diff_4k.jpg','engine_nor.jpg':'engine_nor_4k.jpg','carbon_diff.jpg':'carbon_diff_4k.jpg','carbon_nor.jpg':'carbon_nor_4k.jpg','chrome_diff.jpg':'chrome_diff_4k.jpg','chrome_nor.jpg':'chrome_nor_4k.jpg','susp_diff.jpg':'susp_diff_4k.jpg','susp_nor.jpg':'susp_nor_4k.jpg','bay_diff.jpg':'bay_diff_4k.jpg','bay_nor.jpg':'bay_nor_4k.jpg','rad_diff.jpg':'rad_diff_4k.jpg','rad_nor.jpg':'rad_nor_4k.jpg','caliper_diff.jpg':'caliper_diff_4k.jpg','caliper_nor.jpg':'caliper_nor_4k.jpg','shutter_diff.jpg':'shutter_diff_4k.jpg','shutter_nor.jpg':'shutter_nor_4k.jpg','exhaust_diff.jpg':'exhaust_diff_4k.jpg','exhaust_nor.jpg':'exhaust_nor_4k.jpg','under_diff.jpg':'under_diff_4k.jpg','under_nor.jpg':'under_nor_4k.jpg','dent_diff.jpg':'dent_diff_4k.jpg','dent_nor.jpg':'dent_nor_4k.jpg','airbag_diff.jpg':'airbag_diff_4k.jpg','airbag_nor.jpg':'airbag_nor_4k.jpg','lens_diff.jpg':'lens_diff_4k.jpg','lens_nor.jpg':'lens_nor_4k.jpg','cotton_nor.jpg':'cotton_nor_4k.jpg','whiteleather_diff.jpg':'whiteleather_diff_4k.jpg','whiteleather_nor.jpg':'whiteleather_nor_4k.jpg','redleather_diff.jpg':'redleather_diff_4k.jpg','redleather_nor.jpg':'redleather_nor_4k.jpg','blackveneer_diff.jpg':'blackveneer_diff_4k.jpg','blackveneer_nor.jpg':'blackveneer_nor_4k.jpg','trunkfelt_diff.jpg':'trunkfelt_diff_4k.jpg','trunkfelt_nor.jpg':'trunkfelt_nor_4k.jpg','pocket_diff.jpg':'pocket_diff_4k.jpg','pocket_nor.jpg':'pocket_nor_4k.jpg','glovewood_diff.jpg':'glovewood_diff_4k.jpg','glovewood_nor.jpg':'glovewood_nor_4k.jpg','doorlinen_diff.jpg':'doorlinen_diff_4k.jpg','doorlinen_nor.jpg':'doorlinen_nor_4k.jpg','kartpave_diff.jpg':'kartpave_diff_4k.jpg','kartpave_nor.jpg':'kartpave_nor_4k.jpg','paint_diff.jpg':'paint_diff_4k.jpg','paint_nor.jpg':'paint_nor_4k.jpg','hump_diff.jpg':'hump_diff_4k.jpg','hump_nor.jpg':'hump_nor_4k.jpg','rail_diff.jpg':'rail_diff_4k.jpg','rail_nor.jpg':'rail_nor_4k.jpg','dome_diff.jpg':'dome_diff_4k.jpg','dome_nor.jpg':'dome_nor_4k.jpg','spike_diff.jpg':'spike_diff_4k.jpg','spike_nor.jpg':'spike_nor_4k.jpg','cone_diff.jpg':'cone_diff_4k.jpg','cone_nor.jpg':'cone_nor_4k.jpg','trimmetal_diff.jpg':'trimmetal_diff_4k.jpg','trimmetal_nor.jpg':'trimmetal_nor_4k.jpg','glossblack_diff.jpg':'glossblack_diff_4k.jpg','glossblack_nor.jpg':'glossblack_nor_4k.jpg','frit_diff.jpg':'frit_diff_4k.jpg','frit_nor.jpg':'frit_nor_4k.jpg','defrost_diff.jpg':'defrost_diff_4k.jpg','defrost_nor.jpg':'defrost_nor_4k.jpg','tread_diff.jpg':'tread_diff_4k.jpg','tread_nor.jpg':'tread_nor_4k.jpg','bluemetal_diff.jpg':'bluemetal_diff_4k.jpg','bluemetal_nor.jpg':'bluemetal_nor_4k.jpg','redmetal_diff.jpg':'redmetal_diff_4k.jpg','redmetal_nor.jpg':'redmetal_nor_4k.jpg','amberlens_diff.jpg':'amberlens_diff_4k.jpg','amberlens_nor.jpg':'amberlens_nor_4k.jpg','crease_diff.jpg':'crease_diff_4k.jpg','crease_nor.jpg':'crease_nor_4k.jpg','trimkit_diff.jpg':'trimkit_diff_4k.jpg','trimkit_nor.jpg':'trimkit_nor_4k.jpg','steel_diff.jpg':'steel_diff_4k.jpg','steel_nor.jpg':'steel_nor_4k.jpg','shade_diff.jpg':'shade_diff_4k.jpg','shade_nor.jpg':'shade_nor_4k.jpg','sofa_diff.jpg':'sofa_diff_4k.jpg','sofa_nor.jpg':'sofa_nor_4k.jpg','inwall_diff.jpg':'inwall_diff_4k.jpg','inwall_nor.jpg':'inwall_nor_4k.jpg','counter_diff.jpg':'counter_diff_4k.jpg','counter_nor.jpg':'counter_nor_4k.jpg','blanket_diff.jpg':'blanket_diff_4k.jpg','blanket_nor.jpg':'blanket_nor_4k.jpg','pillow_diff.jpg':'pillow_diff_4k.jpg','pillow_nor.jpg':'pillow_nor_4k.jpg','ceil_diff.jpg':'ceil_diff_4k.jpg','ceil_nor.jpg':'ceil_nor_4k.jpg','tile_diff.jpg':'tile_diff_4k.jpg','tile_nor.jpg':'tile_nor_4k.jpg','rug_diff.jpg':'rug_diff_4k.jpg','rug_nor.jpg':'rug_nor_4k.jpg','cabinet_diff.jpg':'cabinet_diff_4k.jpg','cabinet_nor.jpg':'cabinet_nor_4k.jpg','books_diff.jpg':'books_diff_4k.jpg','books_nor.jpg':'books_nor_4k.jpg','terrazzo_diff.jpg':'terrazzo_diff_4k.jpg','terrazzo_nor.jpg':'terrazzo_nor_4k.jpg','plant_diff.jpg':'plant_diff_4k.jpg','plant_nor.jpg':'plant_nor_4k.jpg','pot_diff.jpg':'pot_diff_4k.jpg','pot_nor.jpg':'pot_nor_4k.jpg'};
 const BASE_TEX=Object.fromEntries(Object.entries(HQ_TEX).map(([a,b])=>[b,a]));
-function texAniso(){const a=S.quality==='high'?16:S.quality==='low'?2:8;return IS_IOS?Math.min(a,4):a} // iOS anisotropy cap (step 362): every texture path capped at 4 on iOS, desktop keeps 8/16
+function texAniso(){const a=S.quality==='high'?16:S.quality==='low'?2:8;return IS_IOS?Math.min(a,2):a} /* LIGHT aniso2 */ // iOS anisotropy cap (step 362): every texture path capped at 4 on iOS, desktop keeps 8/16
 const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||!!window.Capacitor;
 if(IS_IOS&&S.quality==='low')S.quality='med'; // realistic textures, progressive load
 const _texCache={};
 const _texSrc={}; // iOS shared texture decode (step 349): one decode per file+size, repeat variants share it
 let _tinyTex=null;const _texQ=[],_texQHi=[];let _texActive=0,_texQHead=0,_texQHiHead=0; /* step 386: head-index texture queue, no shift() re-indexing; iOS texture priority FIFO (step 353) preserved */
 function _pumpTexQ(){if(document.hidden)return; // iOS lifecycle guard (step 354): no texture decoding while backgrounded
- const _texLim=(IS_IOS&&performance.now()<(window._texBootUntil||0))?1:2; // step 402: one decode at a time during the iOS opening window, full textures still all load
+ const _texLim=IS_IOS?1:2; /* LIGHT: one texture decode at a time on iOS always */ // step 402: one decode at a time during the iOS opening window, full textures still all load
  while(_texActive<_texLim&&(_texQHiHead<_texQHi.length||_texQHead<_texQ.length)){
   let job;if(_texQHiHead<_texQHi.length){job=_texQHi[_texQHiHead];_texQHi[_texQHiHead++]=null}
   else{job=_texQ[_texQHead];_texQ[_texQHead++]=null}
@@ -476,7 +476,7 @@ function loadTex(name,rx=1,ry=1,srgb=true){if(IS_IOS&&BASE_TEX[name])name=BASE_T
  const key=name+'|'+rx+'|'+ry+'|'+srgb;if(_texCache[key])return _texCache[key];
  if(IS_IOS&&/_(nor|rough)(_4k)?\.jpg$/.test(name)){const c=document.createElement('canvas');c.width=c.height=2;c.getContext('2d').fillStyle=/_nor/.test(name)?'rgb(128,128,255)':'rgb(205,205,205)';c.getContext('2d').fillRect(0,0,2,2);const pt=new THREE.Texture(c);pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.repeat.set(rx,ry);pt.userData.file=name;pt.needsUpdate=true;_texCache[key]=pt;return pt} // iOS memory budget (step 345)
  const _inTex=IS_IOS&&/^(leather|suede|walnut|carpet|plaid|boucle|velvet|jacquard|linen|insert|trim|liner|pocket|glovewood|doorlinen|trunkfelt|whiteleather|redleather|blackveneer|belt|cord|wool)_diff\.jpg$/.test(name); // interior texture cap (step 361): cabin-only surfaces decode at half size on iOS, world textures keep full cap
- const maxDim=IS_IOS?(S.quality==='high'?(_inTex?512:1024):(_inTex?256:512)):(S.quality==='low'?512:1024); // iOS diffuse cap (step 346/347/361)
+ const maxDim=IS_IOS?(S.quality==='high'?(_inTex?384:768):(_inTex?192:384)):(S.quality==='low'?512:1024); /* LIGHT texture caps */ // iOS diffuse cap (step 346/347/361)
  const t=new THREE.Texture();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
  t.anisotropy=Math.min(texAniso(),4);
  t.userData.file=name;if(srgb)t.colorSpace=THREE.SRGBColorSpace;
@@ -523,7 +523,7 @@ function swappedTex(tex,high){if(!tex||IS_IOS)return tex; // iOS: no swap to tri
 function applyQuality(q,announce=true){S.quality=q;S.qGrace=6;S.qLow=0;S.qFrames=0;S.qT=0;
  const sel=$('quality');if(sel)sel.value=q;
  if(!renderer||!scene)return;
- renderer.setPixelRatio(Math.min(devicePixelRatio,IS_IOS?(q==='high'?1.25:1):q==='low'?1:q==='med'?1.7:2.4)); // iOS quality guard (step 350): applyQuality must not undo the iOS startup guards
+ renderer.setPixelRatio(Math.min(devicePixelRatio,IS_IOS?(q==='high'?1:q==='med'?.85:.75):q==='low'?1:q==='med'?1.7:2.4)); // iOS quality guard (step 350) LIGHT pixel ratio: applyQuality must not undo the iOS startup guards
  const shadows=!IS_IOS&&q!=='low';
  if(renderer.shadowMap.enabled!==shadows){renderer.shadowMap.enabled=shadows;
   scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material])
@@ -532,7 +532,7 @@ function applyQuality(q,announce=true){S.quality=q;S.qGrace=6;S.qLow=0;S.qFrames
   const sm=IS_IOS?1024:(q==='high'?4096:2048);
   if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);
    if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}
- if(camera){camera.far=IS_IOS?(q==='high'?560:420):q==='high'?1100:q==='low'?650:900;camera.updateProjectionMatrix()}
+ if(camera){camera.far=IS_IOS?(q==='high'?420:300):q==='high'?1100:q==='low'?650:900;camera.updateProjectionMatrix()} /* LIGHT draw distance */
  const high=q==='high';let swapped=0;
  scene.traverse(o=>{if(!o.material)return;
   (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
@@ -3527,7 +3527,19 @@ function makeCar(color,isPolice=false,isTraffic=false){
    fe.position.set(0,.88,-2.40);fe.rotation.y=Math.PI;k.add(fe);
    [-1,1].forEach(sd=>{box(.03,.045,3.4,chrome,sd*.95,.42,.1,k,false);
     box(.03,.04,2.0,chrome,sd*.86,1.5,.18,k,false)});
-   const fin=box(.05,.17,.42,paint,0,1.46,.95,k,false);fin.rotation.x=.25}
+   const fin=box(.05,.17,.42,paint,0,1.46,.95,k,false);fin.rotation.x=.25;
+   /* 330 concept cues: angular LED DRL, L taillights, haunches, Hofmeister trim, dual exhaust */
+   const drl=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfe3ff,emissiveIntensity:3.2});
+   const tail=new THREE.MeshStandardMaterial({color:0x7f1d1d,emissive:0xff1a1a,emissiveIntensity:2.6});
+   [-1,1].forEach(sd=>{const h=box(.52,.09,.05,drl,sd*.66,.78,-2.42,k,false);h.rotation.y=-sd*.18;
+    box(.34,.07,.05,drl,sd*.72,.70,-2.43,k,false);
+    box(.58,.10,.05,tail,sd*.58,.86,2.42,k,false);box(.10,.22,.05,tail,sd*.84,.78,2.42,k,false);
+    const ha=box(.10,.34,1.15,paint,sd*.94,.62,1.55,k,false);ha.rotation.x=.06;
+    const hf=box(.035,.05,.62,chrome,sd*.82,1.22,.92,k,false);hf.rotation.x=-.65;
+    box(.035,.035,2.9,chrome,sd*.96,.78,-.05,k,false);
+    const ex=cyl(.065,.065,.22,chrome,sd*.62,.30,2.48,k,14);ex.rotation.x=Math.PI/2;
+    box(.42,.20,.06,blackTrim,sd*.66,.38,-2.42,k,false)});
+   box(1.55,.16,.06,blackTrim,0,.34,2.42,k,false)}
   // جيب: roof rails, side steps, bull bar, rear spare wheel, arch flares, mud flaps
   {const k=K('جيب');
    [-.62,.62].forEach(x=>{const r=cyl(.045,.045,1.9,chrome,x,1.46,.25,k,10);r.rotation.x=Math.PI/2;
@@ -4381,11 +4393,11 @@ function policePlusTick(dt,speedKmh,t){
  }
 function init(){
  renderer=(()=>{try{return new THREE.WebGLRenderer({canvas:$('c'),antialias:!IS_IOS,preserveDrawingBuffer:false,powerPreference:'low-power'})}catch(e){return new THREE.WebGLRenderer({canvas:$('c'),antialias:false,preserveDrawingBuffer:false,powerPreference:'default',failIfMajorPerformanceCaveat:false})}})();
- renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(IS_IOS?1:Math.min(devicePixelRatio,1.7));
+ renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(IS_IOS?.85:Math.min(devicePixelRatio,1.7)); /* LIGHT */
  renderer.shadowMap.enabled=!IS_IOS;try{renderer.debug.checkShaderErrors=false}catch(e){} /* PLAYFIX2 */renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
- scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x2b3550,.0045);
- camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,IS_IOS?420:900);
+ scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x2b3550,IS_IOS?.0062:.0045); /* LIGHT fog hides far cutoff */
+ camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,IS_IOS?300:900); /* LIGHT */
  if(IS_IOS){scene.background=new THREE.Color(0x2b3550)}else new RGBELoader().load('assets/dusk_1k.hdr',t=>{t.mapping=THREE.EquirectangularReflectionMapping;scene.environment=t;scene.background=t;scene.backgroundBlurriness=.35;scene.backgroundIntensity=.75});
  hemi=new THREE.HemisphereLight(0xbdd3ff,0x334155,.75);scene.add(hemi);
  sun=new THREE.DirectionalLight(0xffb37a,2.4);sun.position.set(-70,55,-90);sun.castShadow=!IS_IOS;
@@ -5640,7 +5652,7 @@ function init(){
    b.position.set((Math.random()-.5)*160,34+Math.random()*22,-120-Math.random()*120);scene.add(b);birds.push({g:b,ph:Math.random()*7})}};
  if(IS_IOS)_pendingBuilds.push(_buildPedsBirds);else _buildPedsBirds(); // step 412: iOS pedestrians+birds build progressively after first frame, not inside init; desktop unchanged
  // rain
- const N=IS_IOS?500:2600,pos=new Float32Array(N*3);
+ const N=IS_IOS?250:2600, /* LIGHT rain */pos=new Float32Array(N*3);
  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*90;pos[i*3+1]=Math.random()*42;pos[i*3+2]=(Math.random()-.5)*90}
  const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(pos,3));
  rainPts=new THREE.Points(rg,new THREE.PointsMaterial({color:0xbdd8ff,size:.14,transparent:true,opacity:.62}));
@@ -7716,7 +7728,7 @@ function netTick(dt){
   rp.g.rotation.y+=dh*k})}
 
 // ===== in-game updates: version check against version.json, changelog, reload =====
-const GAME_VERSION='3.203.0',GAME_BUILD='31/12/2026';
+const GAME_VERSION='3.205.0',GAME_BUILD='31/12/2026';
 const UPD_KEY='issaCarGameUpdateV1';
 let updLatest=null,updBusy=false;
 function updPrefs(){try{return JSON.parse(localStorage.getItem(UPD_KEY))||{}}catch(e){return{}}}
@@ -9370,8 +9382,8 @@ function syncOutfitUI(){const h=$('hoodieColor');if(!h)return;
  $('capChk').checked=!!S.outfit.cap;$('shadesChk').checked=!!S.outfit.shades;
  $('trafficSel').value=S.trafficMode}
 function applyDensity(){const mode=S.trafficMode;
- const tFrac=mode==='rush'?1:mode==='light'?.35:.7;
- const pFrac=mode==='rush'?1:mode==='light'?.4:.75;
+ const tFrac=(mode==='rush'?1:mode==='light'?.35:.7)*(IS_IOS?.6:1); /* LIGHT traffic */
+ const pFrac=(mode==='rush'?1:mode==='light'?.4:.75)*(IS_IOS?.6:1); /* LIGHT peds */
  const mul=mode==='rush'?.5:mode==='light'?1.05:1; // rush hour crawls
  const tOn=$('trafficChk').checked,pOn=$('pedChk').checked;
  traffic.forEach((o,i)=>{o.speedMul=mul;o.g.visible=tOn&&i<Math.ceil(traffic.length*tFrac)});
@@ -10060,7 +10072,7 @@ function desertReward(time,left,dmg){
  if(dmg<=2)pay+=1200; else pay-=Math.min(2200,Math.round(dmg*55));
  return {pay:Math.max(1200,pay),gold:time<=105&&dmg<=10}}
 function desertSandCap(off){return 9+22*Math.max(0,Math.min(1,off||0))}
-function buildDesert(){
+function buildDesertCore(){
  // dirt connector from the eastern bypass into the desert
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(74,9),desertMat(0xb08954,1));
  conn.rotation.x=-Math.PI/2;conn.position.set(222,.018,DESERT.z);conn.receiveShadow=true;scene.add(conn);
@@ -10081,6 +10093,8 @@ function buildDesert(){
   for(let j=0;j<6;j++){const leaf=box(4.6,.12,.8,desertMat(0x16a34a,.9),
    px+Math.cos(j/6*Math.PI*2)*2,6.7,pz+Math.sin(j/6*Math.PI*2)*2);
    leaf.rotation.y=-j/6*Math.PI*2;leaf.rotation.z=.35}}
+}
+function buildDesertMid(){
  // camp: tents, sign + custom emblem, carpets, lanterns
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(13,3),
   new THREE.MeshBasicMaterial({map:signTex('🏜️ مخيم عيسى الصحراوي','#92400e','#fde68a'),side:THREE.DoubleSide}));
@@ -10109,6 +10123,8 @@ function buildDesert(){
  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,lx=255+Math.cos(a)*13,lz=-36+Math.sin(a)*11;
   cyl(.09,.09,3,desertMat(0x374151,.6),lx,1.5,lz);
   box(.55,.7,.55,new THREE.MeshBasicMaterial({color:0xfde68a}),lx,3.2,lz)}
+}
+function buildDesertYard(){
  // camels wandering near the oasis (custom emblem saddle cloth, no official logos)
  for(let i=0;i<3;i++){const g=new THREE.Group();scene.add(g);
   box(2.6,1.2,1.1,desertMat(0xc19a5b,1),0,1.75,0,g);
@@ -10184,7 +10200,7 @@ setInterval(()=>{const now=Date.now();
   if(desertRun.i>=DESERT_GATES.length){finishDesert();return}
   paintDesert();
   msg('🏜️ بوابة '+desertRun.i+'/٨ ✔ ضل '+Math.ceil(desertRun.left)+' ثانية — كمّل للخضرا الجاية',2600)}},250);
-_deferBuild(buildDesert);
+_deferBuild(buildDesertCore);_deferBuild(buildDesertMid);_deferBuild(buildDesertYard); // step 501: desert core/mid/yard are three queue entries so the chunk budget yields between them; same order/geometry
 
 
 // ===== كراج عيسى لعرض سياراته (personal collection showroom) =====
@@ -22393,8 +22409,10 @@ setInterval(()=>{
   msg('☀️ خلص وقت تحدي شموس عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
 _deferBuild(buildMacedoniaCore);_deferBuild(buildMacedoniaTowers);_deferBuild(buildMacedoniaTown); // step 441: Macedonia core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
+function _lightCull(){if(!scene||!car)return;const cp=car.position;scene.children.forEach(o=>{if(o===car||o===rainPts||o.isLight||o.isCamera)return;if(o.userData._lc===undefined){let n=0;o.traverse(()=>n++);if(n<25){o.userData._lc=0;return}const b=new THREE.Box3().setFromObject(o);if(b.isEmpty()){o.userData._lc=0;return}const c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());o.userData._lc=1;o.userData._cx=c.x;o.userData._cz=c.z;o.userData._r=Math.max(sz.x,sz.z)/2}if(o.userData._lc){const dx=o.userData._cx-cp.x,dz=o.userData._cz-cp.z,lim=270+o.userData._r;o.visible=(dx*dx+dz*dz)<lim*lim}})} /* LIGHT distance culling big static groups */
+let _frameT=0,_cullT=0;
 function animate(){requestAnimationFrame(animate);
- if(IS_IOS&&!S.started){const _now=performance.now();if(_now-_menuT<100)return;_menuT=_now} // menu render throttle (step 360): iOS backdrop ~10fps until play, full rate after
+ if(IS_IOS){const _n=performance.now();if(!S.started){if(_n-_menuT<100)return;_menuT=_n}else{if(_n-_frameT<33)return;_frameT=_n;if(_n-_cullT>600){_cullT=_n;_lightCull()}}} /* LIGHT: 30fps cap iOS, menu 10fps */ // menu render throttle (step 360): iOS backdrop ~10fps until play, full rate after
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(_timeSel.value==='cycle')S.time=(S.time+dt*.12)%24;
  const dayF=clamp(Math.sin((S.time-6)/12*Math.PI),0,1);
@@ -22940,7 +22958,7 @@ function animate(){requestAnimationFrame(animate);
  prevGas=gasIn;
  // HUD (step 375: cached elements, DOM writes only when a shown value changes)
  paintHud(S.walking?Math.round(Math.abs(S.walkSpeed)*3.6):Math.round(speedKmh),S.gearNum,S.gear,Math.round(clamp(rpm/72,4,100)),Math.round(S.fuel),Math.round(S.nitro),Math.round(S.damage),Math.round(S.temp),Math.round(S.oil),Math.round(S.battery),Math.round(S.dirt),S.odo.toFixed(1),S.stars);
- if(IS_IOS){_mapT-=dt;if(_mapT<=0){_mapT+=.1;drawMinimap()}}else drawMinimap(); // step 357: minimap 10Hz on iOS, not every frame
+ if(IS_IOS){_mapT-=dt;if(_mapT<=0){_mapT+=.2;drawMinimap()}}else drawMinimap(); // step 357: minimap 10Hz on iOS, not every frame
  // camera
  const back=_camBack.set(Math.sin(S.heading),0,Math.cos(S.heading)); // camera temp vectors (step 358): no per-frame Vector3 allocations
  let camPos=_camPos,look=_camLook;
