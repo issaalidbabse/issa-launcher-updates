@@ -191,7 +191,7 @@ function _deferBuild(f){if(scene)f();else _pendingBuilds.push(f)}
 function _runPendingBuilds(){let i=0;const step=()=>{const t0=performance.now();
  while(i<_pendingBuilds.length&&performance.now()-t0<12){
   try{_pendingBuilds[i]()}catch(e){console.error('area build skipped',e)}i++}
- if(i<_pendingBuilds.length)setTimeout(step,0)};step()}
+ if(i<_pendingBuilds.length)setTimeout(step,IS_IOS?50:0)};step()} // step 438: iOS breather between area-build chunks so opening render/texture decode is not starved; desktop unchanged
 let leafMats=[],balloons=[],fireworks=[],festStars=[],ferris=null,snowGround=null;const FEST={x:60,z:-120};const MARKET={x:60,z:46};const BANK={x:62,z:-58};const SHOWROOM={x:-68,z:-178};let showTurn=null;const ATMS=[[13,8,'وسط المدينة'],[-98,-108,'مول عيسى'],[-84,44,'مطار عيسى'],[124,44,'استراحة عيسى']];
 let ducks=[],fountainJets=[],swingSeat=null;const MALL={x:-112,z:-122},PARK={x:-112,z:-168};
 const SCHOOL={x:108,z:-72};const REST={x:132,z:52};const PSTATION={x:40,z:82};const HARBOR={x:72,z:-236};const STADIUM={x:38,z:168};const CINEMA={x:-62,z:178};const ZOO={x:118,z:-162};let zooAnimals=[],zooSigns=[];let filmTex=null,filmCtx=null,projBeam=null,filmT=0;let ball=null,ballVel={x:0,z:0},boardTex=null;let radarCams=[];let boats=[],buoys=[],lhBeam=null;let schoolCones=[],schoolGate=null,instructor=null,instrArm=null;
@@ -4358,7 +4358,7 @@ function policePlusTick(dt,speedKmh,t){
   }
  }
 function init(){
- renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:!IS_IOS,preserveDrawingBuffer:false,powerPreference:'low-power'});
+ renderer=(()=>{try{return new THREE.WebGLRenderer({canvas:$('c'),antialias:!IS_IOS,preserveDrawingBuffer:false,powerPreference:'low-power'})}catch(e){return new THREE.WebGLRenderer({canvas:$('c'),antialias:false,preserveDrawingBuffer:false,powerPreference:'default',failIfMajorPerformanceCaveat:false})}})();
  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(IS_IOS?1:Math.min(devicePixelRatio,1.7));
  renderer.shadowMap.enabled=!IS_IOS;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -4372,16 +4372,17 @@ function init(){
   asphalt:new THREE.MeshStandardMaterial({map:loadTex('asphalt_diff.jpg',2,42),normalMap:loadTex('asphalt_nor.jpg',2,42,false),roughnessMap:loadTex('asphalt_rough.jpg',2,42,false),roughness:.42,metalness:.08,envMapIntensity:1.25}),
   concrete:new THREE.MeshStandardMaterial({map:loadTex('concrete_diff.jpg',3,60),normalMap:loadTex('concrete_nor.jpg',3,60,false),normalScale:new THREE.Vector2(.6,.6),roughnessMap:loadTex('concrete_rough.jpg',3,60,false),roughness:.8,envMapIntensity:.8}),
   paving:new THREE.MeshStandardMaterial({map:loadTex('paving_diff.jpg',.5,92),normalMap:loadTex('paving_nor.jpg',.5,92,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('paving_rough.jpg',.5,92,false),roughness:.85,envMapIntensity:.7}),
-  pavingPlaza:new THREE.MeshStandardMaterial({map:loadTex('paving_diff.jpg',7,10),normalMap:loadTex('paving_nor.jpg',7,10,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('paving_rough.jpg',7,10,false),roughness:.85,envMapIntensity:.7}),
+  pavingPlaza:IS_IOS?new THREE.MeshStandardMaterial({color:0x9aa0a8,roughness:.85,envMapIntensity:.7}):new THREE.MeshStandardMaterial({map:loadTex('paving_diff.jpg',7,10),normalMap:loadTex('paving_nor.jpg',7,10,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('paving_rough.jpg',7,10,false),roughness:.85,envMapIntensity:.7}), // step 421: iOS pavingPlaza maps load after first frame, reader is a deferred build; desktop unchanged
   brick:new THREE.MeshStandardMaterial({map:loadTex('brick_diff.jpg',3,2),normalMap:loadTex('brick_nor.jpg',3,2,false),normalScale:new THREE.Vector2(.85,.85),roughnessMap:loadTex('brick_rough.jpg',3,2,false),roughness:1}),
   plaster:new THREE.MeshStandardMaterial({map:loadTex('plaster_diff.jpg',3,2),normalMap:loadTex('plaster_nor.jpg',3,2,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('plaster_rough.jpg',3,2,false),roughness:1}),
   plaster2:new THREE.MeshStandardMaterial({map:loadTex('plaster_diff.jpg',2,3),normalMap:loadTex('plaster_nor.jpg',2,3,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('plaster_rough.jpg',2,3,false),color:0xd8c7ae,roughness:1}),
   grass:new THREE.MeshStandardMaterial({map:loadTex('grass_diff.jpg',90,90),normalMap:loadTex('grass_nor.jpg',90,90,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('grass_rough.jpg',90,90,false),roughness:1,envMapIntensity:.35}),
-  forest:new THREE.MeshStandardMaterial({map:loadTex('forest_diff.jpg',30,30),normalMap:loadTex('forest_nor.jpg',30,30,false),normalScale:new THREE.Vector2(.8,.8),roughnessMap:loadTex('forest_rough.jpg',30,30,false),roughness:1}),
-  rock:new THREE.MeshStandardMaterial({map:loadTex('rock_diff.jpg',8,3),normalMap:loadTex('rock_nor.jpg',8,3,false),normalScale:new THREE.Vector2(.9,.9),roughnessMap:loadTex('rock_rough.jpg',8,3,false),roughness:1}),
+  forest:IS_IOS?new THREE.MeshStandardMaterial({color:0x3f5a34,roughness:1}):new THREE.MeshStandardMaterial({map:loadTex('forest_diff.jpg',30,30),normalMap:loadTex('forest_nor.jpg',30,30,false),normalScale:new THREE.Vector2(.8,.8),roughnessMap:loadTex('forest_rough.jpg',30,30,false),roughness:1}), // step 421: MAT.forest has no readers, iOS never decodes its textures at opening (files stay in bundle); desktop unchanged
+  rock:IS_IOS?new THREE.MeshStandardMaterial({color:0x8a8578,roughness:1}):new THREE.MeshStandardMaterial({map:loadTex('rock_diff.jpg',8,3),normalMap:loadTex('rock_nor.jpg',8,3,false),normalScale:new THREE.Vector2(.9,.9),roughnessMap:loadTex('rock_rough.jpg',8,3,false),roughness:1}), // step 421: iOS rock maps load after first frame, readers are deferred builds; desktop unchanged
   roof:new THREE.MeshStandardMaterial({map:loadTex('roof_diff.jpg',4,4),normalMap:loadTex('roof_nor.jpg',4,4,false),normalScale:new THREE.Vector2(.8,.8),roughnessMap:loadTex('roof_rough.jpg',4,4,false),roughness:1}),
   wood:new THREE.MeshStandardMaterial({map:loadTex('wood_diff.jpg',2,2),normalMap:loadTex('wood_nor.jpg',2,2,false),normalScale:new THREE.Vector2(.75,.75),roughnessMap:loadTex('wood_rough.jpg',2,2,false),roughness:1}),
   metal:new THREE.MeshStandardMaterial({map:loadTex('rail_diff.jpg',6,1),normalMap:loadTex('rail_nor.jpg',6,1,false),normalScale:new THREE.Vector2(.8,.8),roughnessMap:loadTex('rail_rough.jpg',6,1,false),color:0xb6bcc6,metalness:.85,roughness:.42,envMapIntensity:1.1}) /* scanned guardrail profile metal (step 341) */};
+ if(IS_IOS)_pendingBuilds.push(()=>{MAT.rock.map=loadTex('rock_diff.jpg',8,3);MAT.rock.normalMap=loadTex('rock_nor.jpg',8,3,false);MAT.rock.normalScale=new THREE.Vector2(.9,.9);MAT.rock.roughnessMap=loadTex('rock_rough.jpg',8,3,false);MAT.rock.color.set(0xffffff);MAT.rock.needsUpdate=true;MAT.pavingPlaza.map=loadTex('paving_diff.jpg',7,10);MAT.pavingPlaza.normalMap=loadTex('paving_nor.jpg',7,10,false);MAT.pavingPlaza.normalScale=new THREE.Vector2(.7,.7);MAT.pavingPlaza.roughnessMap=loadTex('paving_rough.jpg',7,10,false);MAT.pavingPlaza.color.set(0xffffff);MAT.pavingPlaza.needsUpdate=true}); // step 421: far-area material maps upgrade in first progressive chunk after first frame
  // ground + roads
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(700,700),MAT.grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.05;ground.receiveShadow=true;scene.add(ground);
  const road=new THREE.Mesh(new THREE.PlaneGeometry(14,460),MAT.asphalt);road.rotation.x=-Math.PI/2;road.receiveShadow=true;scene.add(road);
@@ -4391,25 +4392,34 @@ function init(){
  // lane markings + crosswalk
  const markMat=new THREE.MeshStandardMaterial({map:loadTex('paint_diff.jpg',1,2),normalMap:loadTex('paint_nor.jpg',1,2,false),normalScale:new THREE.Vector2(.55,.55),roughnessMap:loadTex('paint_rough.jpg',1,2,false),color:0xffffff,roughness:.9,transparent:true,opacity:.92,envMapIntensity:.35}); // scanned worn road paint (step 343)
  const yelMat=new THREE.MeshStandardMaterial({map:loadTex('paint_diff.jpg',1,90),normalMap:loadTex('paint_nor.jpg',1,90,false),normalScale:new THREE.Vector2(.55,.55),roughnessMap:loadTex('paint_rough.jpg',1,90,false),color:0xf2c230,roughness:.9,transparent:true,opacity:.94,envMapIntensity:.35});
- for(let z=-225;z<230;z+=7){[-3.5,3.5].forEach(x=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.18,3.2),markMat);m.rotation.x=-Math.PI/2;m.position.set(x,.025,z);scene.add(m)})}
+ const _markBand=(z0,z1)=>{for(let z=z0;z<z1;z+=7){[-3.5,3.5].forEach(x=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.18,3.2),markMat);m.rotation.x=-Math.PI/2;m.position.set(x,.025,z);scene.add(m)})}};
+ _markBand(60,137);
+ if(IS_IOS){for(let z=-225;z<60;z+=35){const a=z;_pendingBuilds.push(()=>_markBand(a,Math.min(a+35,60)))}for(let z=137;z<230;z+=35){const a=z;_pendingBuilds.push(()=>_markBand(a,Math.min(a+35,230)))}} // step 424: iOS marking bands queued in segments so the 12ms budget yields inside them
+ else{_markBand(-225,60);_markBand(137,230)} // step 416: far lane dashes progressive on iOS, near spawn synchronous; desktop unchanged
  [-.25,.25].forEach(x=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.16,460),yelMat);m.rotation.x=-Math.PI/2;m.position.set(x,.022,0);scene.add(m)});
- for(let i=-5;i<=5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.75,4.5),markMat);m.rotation.x=-Math.PI/2;m.position.set(i*1.25,.03,10);scene.add(m)}
- // puddles
+ const _buildCrossPuddles=()=>{for(let i=-5;i<=5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.75,4.5),markMat);m.rotation.x=-Math.PI/2;m.position.set(i*1.25,.03,10);scene.add(m)}
  const pudMat=new THREE.MeshStandardMaterial({color:0x93b8d8,metalness:.95,roughness:.03,envMapIntensity:2.4,transparent:true,opacity:.72});
- for(let i=0;i<42;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.7+Math.random()*1.8,24),pudMat);p.rotation.x=-Math.PI/2;p.scale.y=.45;p.position.set((Math.random()-.5)*12,.032,(Math.random()-.5)*330);scene.add(p)}
+ for(let i=0;i<42;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.7+Math.random()*1.8,24),pudMat);p.rotation.x=-Math.PI/2;p.scale.y=.45;p.position.set((Math.random()-.5)*12,.032,(Math.random()-.5)*330);scene.add(p)}};
+ if(IS_IOS)_pendingBuilds.push(_buildCrossPuddles);else _buildCrossPuddles(); // step 416: crosswalk+puddles after first frame on iOS; desktop unchanged
  // speed bumps striped
  const humpMats=[0xf2c230,0x2a2f38].map(c=>new THREE.MeshStandardMaterial({map:loadTex('hump_diff.jpg',1,1),normalMap:loadTex('hump_nor.jpg',1,1,false),normalScale:new THREE.Vector2(.9,.9),roughnessMap:loadTex('hump_rough.jpg',1,1,false),color:c,roughness:.92,envMapIntensity:.4})); // scanned rubber speed bumps (step 342)
- bumpZ.forEach(z=>{for(let i=0;i<10;i++){box(1.35,.22,.85,humpMats[i%2],-6.1+i*1.35,.11,z)} });
+ const _bump=z=>{for(let i=0;i<10;i++)box(1.35,.22,.85,humpMats[i%2],-6.1+i*1.35,.11,z)};
+ _bump(60);if(IS_IOS)_pendingBuilds.push(()=>_bump(-70));else _bump(-70); // step 418: far speed bump after first frame on iOS, near bump synchronous; desktop unchanged
  // buildings shops houses
  const signs=[['مطعم عيسى','#7f1d1d'],['سوبر ماركت','#14532d'],['كافيه البحر','#0c4a6e'],['محل ملابس','#581c87'],['صيدلية','#065f46'],['مخبز بلدي','#92400e'],['حلويات','#9d174d'],['إلكترونيات','#1e3a8a']];
- let si=0;
- for(let z=-190;z<=190;z+=26){if(Math.abs(z)<20)continue;
-   building(-19-Math.random()*4,z,15,13+Math.random()*17,17,Math.random()<.5?MAT.brick:MAT.plaster,signs[si%signs.length][0],signs[si%signs.length][1]);si++;
-   building(19+Math.random()*4,z+9,15,12+Math.random()*18,17,Math.random()<.5?MAT.plaster2:MAT.brick,signs[si%signs.length][0],signs[si%signs.length][1]);si++}
+ const _shopRows=[];{let si=0;for(let z=-190;z<=190;z+=26){if(Math.abs(z)<20)continue;_shopRows.push([z,si]);si+=2}}
+ const _shopRow=([z,si])=>{
+   building(-19-Math.random()*4,z,15,13+Math.random()*17,17,Math.random()<.5?MAT.brick:MAT.plaster,signs[si%signs.length][0],signs[si%signs.length][1]);
+   building(19+Math.random()*4,z+9,15,12+Math.random()*18,17,Math.random()<.5?MAT.plaster2:MAT.brick,signs[(si+1)%signs.length][0],signs[(si+1)%signs.length][1])};
+ _shopRows.filter(([z])=>IS_IOS?(z>=85&&z<=105):(z>=60&&z<=135)).forEach(_shopRow);
+ if(IS_IOS)_shopRows.filter(([z])=>(z>=60&&z<85)||(z>105&&z<=135)).forEach(row=>_pendingBuilds.push(()=>_shopRow(row))); // step 420: outer near-spawn shop rows progressive on iOS, closest row synchronous; desktop unchanged
+ if(IS_IOS)[..._shopRows.filter(([z])=>z<-100),..._shopRows.filter(([z])=>z>=-100&&z<60),..._shopRows.filter(([z])=>z>135)]
+   .forEach(row=>_pendingBuilds.push(()=>_shopRow(row))); // step 424: one shop row per queue entry, same order
+ else _shopRows.filter(([z])=>z<60||z>135).forEach(_shopRow); // step 414: far shops progressive on iOS, near spawn synchronous; desktop unchanged
  // 22 different houses, each enterable on foot (door faces the road)
  const houseNames=['بيت البحر','فيلا النخيل','بيت الياسمين','بيت الحجر','فيلا الجبل','بيت الزيتون','بيت النور','بيت الورد','فيلا السرو','بيت القمر','بيت الشمس','فيلا الريحان','بيت الكرمل','بيت الصفصاف','فيلا الأرز','بيت العنب','بيت التين','فيلا البرتقال','بيت اللوز','بيت الرمان','فيلا الصنوبر','بيت عيسى الكبير'];
  const houseTints=[0xf3e5cf,0xe8d8c3,0xdfe9f5,0xf5dfd5,0xe3f0dd,0xf7ecd2,0xe9e2f5,0xfde8e8];
- for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*34,z=-168+Math.floor(i/2)*32;
+ const _house=i=>{const side=i%2?1:-1,x=side*34,z=-168+Math.floor(i/2)*32;
    const w=11+(i%3)*1.6,h=6.4+(i%4)*1.1,d=10.5+(i%3)*1.3;
    const mat=new THREE.MeshStandardMaterial({map:loadTex('plaster_diff.jpg',3,2),color:houseTints[i%houseTints.length],roughness:.85});
    building(x,z,w,h,d,mat,null);
@@ -4442,8 +4452,12 @@ function init(){
      new THREE.MeshBasicMaterial({map:signTex('كراج خاص','#1e3a8a'),side:THREE.DoubleSide}));
    gSign.position.set(gx-side*3.45,2.35,gz);gSign.rotation.y=side>0?-Math.PI/2:Math.PI/2;scene.add(gSign);
    const price=i===21?150000:20000+(i%5)*7000+Math.floor(i/2)*3000;
-   houses.push({id:'house'+i,name:houseNames[i],x,z,doorX,doorZ:z,side,idx:i,price,ownedSign,lampM,garage:{x:gx,z:gz}})}
- // gas station
+   houses.push({id:'house'+i,name:houseNames[i],x,z,doorX,doorZ:z,side,idx:i,price,ownedSign,lampM,garage:{x:gx,z:gz}});refreshHouseOwnership()};
+ (IS_IOS?[16,17]:[14,15,16,17,18,19]).forEach(_house);
+ if(IS_IOS)[14,15,18,19].forEach(i=>_pendingBuilds.push(()=>_house(i))); // step 420: outer near-spawn houses progressive on iOS, closest pair synchronous; desktop unchanged
+ if(IS_IOS)[0,1,2,3,4,5,6,7,8,9,10,11,12,13,20,21].forEach(i=>_pendingBuilds.push(()=>_house(i))); // step 424: one house per queue entry, same order
+ else[0,1,2,3,4,5,6,7,8,9,10,11,12,13,20,21].forEach(_house); // step 414: far houses progressive on iOS, near spawn synchronous; desktop unchanged
+ const _buildServices=()=>{ // gas station + garage + wash + parking + EV chargers
  const canopy=box(17,.5,13,new THREE.MeshStandardMaterial({color:0xf8fafc,emissive:0xffffff,emissiveIntensity:.25}),19,5.4,-35);
  box(17.2,.7,.4,new THREE.MeshStandardMaterial({color:0xdc2626,emissive:0xdc2626,emissiveIntensity:.7}),19,5.15,-28.6,scene,false);
  [[13,-40],[25,-40],[13,-30],[25,-30]].forEach(([x,z])=>cyl(.22,.22,5.2,MAT.metal,x,2.6,z));
@@ -4480,8 +4494,8 @@ function init(){
    new THREE.MeshBasicMaterial({map:signTex('⚡ محطة شحن عيسى','#052e16','#4ade80'),side:THREE.DoubleSide}));
   cs.position.set(cx,4.4,cz-3.2);scene.add(cs);
   cyl(.08,.08,4.4,MAT.metal,cx-3.4,2.2,cz-3.2);cyl(.08,.08,4.4,MAT.metal,cx+3.4,2.2,cz-3.2)});
-
- // ===== مول عيسى + حديقة وبحيرة (west) =====
+}; if(IS_IOS)_pendingBuilds.push(_buildServices);else _buildServices(); // step 415: iOS city services build progressively after first frame, not inside init; desktop unchanged
+ const _buildMall=()=>{ // ===== مول عيسى (west) =====
  const mallRoad=new THREE.Mesh(new THREE.PlaneGeometry(86,11),MAT.asphalt.clone());
  mallRoad.material.map=loadTex('asphalt_diff.jpg',26,2);mallRoad.rotation.x=-Math.PI/2;
  mallRoad.position.set(-95,.012,-100);mallRoad.receiveShadow=true;scene.add(mallRoad);
@@ -4514,7 +4528,8 @@ function init(){
   new THREE.MeshBasicMaterial({map:signTex('🅿️ موقف المول — مجاني للمالك','#14532d'),side:THREE.DoubleSide}));
  parkSign2.position.set(MALL.x+19,4.4,-93);scene.add(parkSign2);
  cyl(.09,.09,4.4,MAT.metal,MALL.x+19,2.2,-93.2);
- // park + lake south of the mall road
+ }; if(IS_IOS)_pendingBuilds.push(_buildMall);else _buildMall(); // step 406: iOS mall builds progressively after first frame, not inside init; desktop unchanged
+ const _buildPark=()=>{ // park + lake south of the mall road
  const parkGround=new THREE.Mesh(new THREE.CircleGeometry(38,44),
   new THREE.MeshStandardMaterial({map:loadTex('grass_diff.jpg',16,16),color:0x86b06a,roughness:.95}));
  parkGround.rotation.x=-Math.PI/2;parkGround.position.set(PARK.x,.02,PARK.z);parkGround.receiveShadow=true;scene.add(parkGround);
@@ -4571,7 +4586,8 @@ function init(){
  [[-140,-140],[-86,-140],[-142,-186],[-84,-190],[-112,-206],[-70,-176],[-150,-162],[-92,-118],[-132,-118]]
   .forEach(([x,z],i)=>tree(x,z,1+(i%3)*.22));
 
- // ===== مدرسة سواقة عيسى (east): training yard + instructor =====
+ }; if(IS_IOS)_pendingBuilds.push(_buildPark);else _buildPark(); // step 406: iOS park/lake builds progressively after first frame; desktop unchanged
+ const _buildSchoolCore=()=>{ // ===== مدرسة سواقة عيسى (east): training yard + instructor =====
  const schoolRoad=new THREE.Mesh(new THREE.PlaneGeometry(11,52),MAT.asphalt.clone());
  schoolRoad.material.map=loadTex('asphalt_diff.jpg',2,12);schoolRoad.rotation.x=-Math.PI/2;
  schoolRoad.position.set(SCHOOL.x,.012,-24);schoolRoad.receiveShadow=true;scene.add(schoolRoad);
@@ -4599,6 +4615,8 @@ function init(){
  const schEmb=new THREE.Mesh(new THREE.CircleGeometry(1.7,32),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true}));
  schEmb.position.set(SCHOOL.x-26,8.6,SCHOOL.z-12.4);scene.add(schEmb);
+};
+ const _buildSchoolConesCars=()=>{
  // training cones: slalom row + parking corners (tippable)
  const coneMat=new THREE.MeshStandardMaterial({map:loadTex('cone_diff.jpg',2,2),normalMap:loadTex('cone_nor.jpg',2,2,false),normalScale:new THREE.Vector2(.5,.5),roughnessMap:loadTex('cone_rough.jpg',2,2,false),color:0xff7a1a,roughness:.75}) /* scanned PVC cone plastic (step 338) */;
  const coneWhite=new THREE.MeshStandardMaterial({map:loadTex('cone_diff.jpg',2,1),normalMap:loadTex('cone_nor.jpg',2,1,false),normalScale:new THREE.Vector2(.5,.5),roughnessMap:loadTex('cone_rough.jpg',2,1,false),color:0xffffff,roughness:.7}) /* scanned PVC cone plastic (step 338) */;
@@ -4621,6 +4639,8 @@ function init(){
    const w=cyl(.34,.34,.26,new THREE.MeshStandardMaterial({color:0x111827,roughness:.9}),dx,.34,dz,g,16);
    w.rotation.z=Math.PI/2});
   colliders.push({x,z,hw:1.15,hd:2.4})});
+};
+ const _buildSchoolInstructor=()=>{
  // instructor figure waving by the start line
  instructor=new THREE.Group();instructor.position.set(81,0,-52.5);scene.add(instructor);
  box(.52,.72,.3,new THREE.MeshStandardMaterial({color:0xf97316,roughness:.8}),0,1.05,0,instructor); // hi-vis vest
@@ -4638,30 +4658,41 @@ function init(){
  instructor.add(nameSprite('🎓 المدرب أبو سامي'));
  [[SCHOOL.x-32,SCHOOL.z+22],[SCHOOL.x+32,SCHOOL.z+22],[SCHOOL.x+32,SCHOOL.z-22]].forEach(([x,z])=>tree(x,z,1.05));
  streetLight(SCHOOL.x-20,SCHOOL.z+23,1);streetLight(SCHOOL.x+20,SCHOOL.z-23,-1);
+ }; if(IS_IOS)_pendingBuilds.push(_buildSchoolCore,_buildSchoolConesCars,_buildSchoolInstructor);else{_buildSchoolCore();_buildSchoolConesCars();_buildSchoolInstructor()} // step 433: school core/cones-cars/instructor are three queue entries so the 12ms budget yields between them (step 406 deferral kept); desktop unchanged // step 406: iOS driving school builds progressively after first frame; desktop unchanged
  // mosque
+ const _buildMosque=()=>{
  const mosque=new THREE.Group();mosque.position.set(-38,0,-62);scene.add(mosque);
  box(18,9,16,MAT.plaster2,0,4.5,0,mosque);
  const dome=new THREE.Mesh(new THREE.SphereGeometry(6,28,18,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({map:loadTex('dome_diff.jpg',10,4),normalMap:loadTex('dome_nor.jpg',10,4,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('dome_rough.jpg',10,4,false),color:0x2dd4bf,metalness:.25,roughness:.35,envMapIntensity:1.4}) /* scanned mosque dome ceramic (step 340) */);
  dome.position.y=9;dome.castShadow=true;mosque.add(dome);
  cyl(.7,.95,24,MAT.plaster2,10.5,12,5,mosque);const mc=new THREE.Mesh(new THREE.ConeGeometry(1.25,3.4,20),new THREE.MeshStandardMaterial({map:loadTex('dome_diff.jpg',6,3),normalMap:loadTex('dome_nor.jpg',6,3,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('dome_rough.jpg',6,3,false),color:0x2dd4bf,metalness:.2,roughness:.4}) /* scanned mosque dome ceramic (step 340) */);mc.position.set(10.5,25.6,5);mosque.add(mc);
- colliders.push({x:-38,z:-62,hw:10,hd:9});
+ colliders.push({x:-38,z:-62,hw:10,hd:9})};
+ if(IS_IOS)_pendingBuilds.push(_buildMosque);else _buildMosque(); // step 418: iOS mosque builds progressively after first frame, not inside init; desktop unchanged
  // church small
- building(38,62,13,10,15,MAT.brick,'كنيسة','#334155');
- const tower=box(3.4,17,3.4,MAT.brick,45,8.5,57);const tc=new THREE.Mesh(new THREE.ConeGeometry(2.7,5,4),MAT.roof);tc.position.set(45,19.5,57);tc.rotation.y=Math.PI/4;scene.add(tc);
- // trees, lights, poles+wires
- for(let z=-210;z<=210;z+=18){tree(-11.5,z+4,.95+Math.random()*.5);tree(11.5,z-3,.95+Math.random()*.5);
-   streetLight(-7.6,z,1);streetLight(7.6,z+9,-1)}
+ const _buildChurch=()=>{building(38,62,13,10,15,MAT.brick,'كنيسة','#334155');
+ const tower=box(3.4,17,3.4,MAT.brick,45,8.5,57);const tc=new THREE.Mesh(new THREE.ConeGeometry(2.7,5,4),MAT.roof);tc.position.set(45,19.5,57);tc.rotation.y=Math.PI/4;scene.add(tc)};
+ if(IS_IOS)_pendingBuilds.push(_buildChurch);else _buildChurch(); // step 419: iOS church builds progressively after first frame, not inside init; desktop unchanged
+ // trees, lights, poles+wires (step 413: near-spawn band synchronous, far bands progressive on iOS)
+ const _treeBand=(z0,z1)=>{for(let z=z0;z<=z1;z+=18){tree(-11.5,z+4,.95+Math.random()*.5);tree(11.5,z-3,.95+Math.random()*.5);
+   streetLight(-7.6,z,1);streetLight(7.6,z+9,-1)}};
+ if(IS_IOS){_treeBand(78,114);_pendingBuilds.push(()=>_treeBand(60,60),()=>_treeBand(132,132))}else _treeBand(60,132); // step 422: iOS closest trees/lights synchronous, outer rows progressive after first frame; desktop unchanged
+ if(IS_IOS)[[-210,-138],[-120,-48],[-30,42],[150,210]].forEach(([a,b])=>{for(let z=a;z<=b;z+=18){const zz=z;_pendingBuilds.push(()=>_treeBand(zz,zz))}}); // step 424: one tree row per queue entry, same order
+ else{_treeBand(-210,42);_treeBand(150,210)}
  const wireMat=new THREE.LineBasicMaterial({color:0x0b0f16,transparent:true,opacity:.75});
- [-13,13].forEach(x=>{let prev=null;for(let z=-220;z<=220;z+=28){cyl(.11,.14,8.5,MAT.wood,x,4.25,z);box(2.1,.12,.12,MAT.wood,x,8.1,z);
+ const _poleBand=(z0,z1)=>{[-13,13].forEach(x=>{let prev=z0<=-220?null:z0-28;for(let z=z0;z<=z1;z+=28){cyl(.11,.14,8.5,MAT.wood,x,4.25,z);box(2.1,.12,.12,MAT.wood,x,8.1,z);
    if(prev!==null){[-.85,.85].forEach(dx=>{const pts=[];for(let i=0;i<=14;i++){const t=i/14;pts.push(new THREE.Vector3(x+dx,8.05-Math.sin(t*Math.PI)*.85,prev+(z-prev)*t))}
-     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat))})}prev=z}});
+     scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat))})}prev=z}})};
+ if(IS_IOS){_poleBand(88,116);_pendingBuilds.push(()=>_poleBand(60,60),()=>_poleBand(144,144))}else _poleBand(60,144); // step 422: iOS closest poles synchronous, outer poles progressive after first frame; desktop unchanged
+ if(IS_IOS){for(let z=-220;z<=32;z+=28){const zz=z;_pendingBuilds.push(()=>_poleBand(zz,zz))}for(let z=172;z<=200;z+=28){const zz=z;_pendingBuilds.push(()=>_poleBand(zz,zz))}} // step 424: one pole per queue entry, wires keep prev=z-28
+ else{_poleBand(-220,32);_poleBand(172,200)} // step 413: far poles+wires progressive on iOS, near spawn synchronous; desktop unchanged
  // traffic light at z=14
- const tlPole=cyl(.09,.11,5.6,MAT.metal,7.8,2.8,14);box(2.6,.12,.12,MAT.metal,6.6,5.5,14);
+ const _buildTrafficLight=()=>{const tlPole=cyl(.09,.11,5.6,MAT.metal,7.8,2.8,14);box(2.6,.12,.12,MAT.metal,6.6,5.5,14);
  const tlBox=box(.48,1.35,.38,new THREE.MeshStandardMaterial({color:0x111827}),5.4,4.85,14);
  [['red',0xff2222,5.28],['yellow',0xffcc00,4.85],['green',0x22ff66,4.42]].forEach(([n,c,y])=>{
    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.155,24),new THREE.MeshStandardMaterial({color:0x222222,emissive:c,emissiveIntensity:0}));
-   lamp.position.set(5.4,y,14.21);scene.add(lamp);trafficLight.lamps[n]=lamp});
- // mountains sea backdrop
+   lamp.position.set(5.4,y,14.21);scene.add(lamp);trafficLight.lamps[n]=lamp})};
+ if(IS_IOS)_pendingBuilds.push(_buildTrafficLight);else _buildTrafficLight(); // step 419: iOS traffic light builds progressively after first frame; state logic runs regardless, lamps writer loops keys so empty is safe; desktop unchanged
+ const _buildBackdropCore=()=>{ // mountains sea backdrop
  for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(55+Math.random()*45,52+Math.random()*38,7),MAT.rock);
    const mh=m.geometry.parameters.height;m.position.set(-260+i*68,18,-330-Math.random()*45);m.castShadow=false;scene.add(m);
    const cap=new THREE.Mesh(new THREE.ConeGeometry(m.geometry.parameters.radius*.34,mh*.34,7),
@@ -4673,6 +4704,8 @@ function init(){
  const trackMat=new THREE.MeshStandardMaterial({map:loadTex('track_diff.jpg',24,24),normalMap:loadTex('track_nor.jpg',24,24,false),normalScale:new THREE.Vector2(.55,.55),roughnessMap:loadTex('track_rough.jpg',24,24,false),roughness:.62,metalness:.02,envMapIntensity:.9});const track=new THREE.Mesh(new THREE.RingGeometry(34,47,96),trackMat);track.rotation.x=-Math.PI/2;track.position.set(95,.02,120);track.receiveShadow=true;scene.add(track);
  const trackSign=new THREE.Mesh(new THREE.PlaneGeometry(15,2.6),new THREE.MeshBasicMaterial({map:signTex('🏁 حلبة سباق عيسى','#7f1d1d'),side:THREE.DoubleSide}));
  trackSign.position.set(95,4.5,72);scene.add(trackSign);
+ };
+ const _buildBeach=()=>{
  // beach: sand strip, umbrellas, palms along the sea
  const sand=new THREE.Mesh(new THREE.PlaneGeometry(760,34),
    new THREE.MeshStandardMaterial({map:loadTex('sand_diff.jpg',170,8),normalMap:loadTex('sand_nor.jpg',170,8,false),normalScale:new THREE.Vector2(.7,.7),roughnessMap:loadTex('sand_rough.jpg',170,8,false),color:0xf2e2b8,roughness:1}));
@@ -4686,6 +4719,8 @@ function init(){
    for(let j=0;j<6;j++){const leaf=new THREE.Mesh(new THREE.PlaneGeometry(3.1,.55),
      new THREE.MeshStandardMaterial({color:0x2f7d32,roughness:.9,side:THREE.DoubleSide}));
      leaf.position.set(px+.4,5.35,pz);leaf.rotation.set(-.55,j*Math.PI/3,0);scene.add(leaf)}}
+ };
+ const _buildAirport=()=>{
  // airport: runway, terminal, tower, parked + flying plane (scenery, custom emblem, no logos)
  const runway=new THREE.Mesh(new THREE.PlaneGeometry(30,190),MAT.asphalt);
  runway.rotation.x=-Math.PI/2;runway.position.set(-105,.015,105);runway.receiveShadow=true;scene.add(runway);
@@ -4719,8 +4754,9 @@ function init(){
  const parked=makePlane();parked.position.set(-88,0,158);parked.rotation.y=.5;
  colliders.push({x:-88,z:158,hw:9,hd:11});
  planeFly=makePlane();planeFly.scale.setScalar(.85);
+ }; if(IS_IOS)_pendingBuilds.push(_buildBackdropCore,_buildBeach,_buildAirport);else{_buildBackdropCore();_buildBeach();_buildAirport()} // step 435: backdrop core/beach/airport are three queue entries so the 12ms budget yields between them; desktop unchanged // step 407: iOS mountains/sea/track/beach/airport build progressively after first frame, not inside init; desktop unchanged
 
- // ===== HIGHWAY 3+3 (east, x=175) + ROUGH NARROW ROAD (west, x=-55) =====
+ const _buildHighwayCore=()=>{ // ===== HIGHWAY 3+3 (east, x=175) + ROUGH NARROW ROAD (west, x=-55) =====
  const hwMat=new THREE.MeshStandardMaterial({map:loadTex('asphalt_diff.jpg',4,60),normalMap:loadTex('asphalt_nor.jpg',4,60,false),roughness:.38,metalness:.08,envMapIntensity:1.3});
  const highway=new THREE.Mesh(new THREE.PlaneGeometry(27,470),hwMat);
  highway.rotation.x=-Math.PI/2;highway.position.set(175,.012,0);highway.receiveShadow=true;scene.add(highway);
@@ -4747,8 +4783,8 @@ function init(){
    const sg=new THREE.Mesh(new THREE.PlaneGeometry(17,2.3),
      new THREE.MeshBasicMaterial({map:signTex(txt,'#14532d'),side:THREE.DoubleSide}));
    sg.position.set(175,5.7,z);scene.add(sg)});
- for(let z=-210;z<=210;z+=30)streetLight(160.6,z,1);
- // rough narrow one-lane road west + connector to the city at z=-125
+ for(let z=-210;z<=210;z+=30)streetLight(160.6,z,1)};
+ const _buildRoughRoad=()=>{ // rough narrow one-lane road west + connector to the city at z=-125
  const roughMat=new THREE.MeshStandardMaterial({map:loadTex('gravel_diff.jpg',1,36),normalMap:loadTex('gravel_nor.jpg',1,36,false),normalScale:new THREE.Vector2(.85,.85),roughnessMap:loadTex('gravel_rough.jpg',1,36,false),roughness:1,envMapIntensity:.3});
  const rough=new THREE.Mesh(new THREE.PlaneGeometry(6.5,235),roughMat);
  rough.rotation.x=-Math.PI/2;rough.position.set(-55,.01,-112);rough.receiveShadow=true;scene.add(rough);
@@ -4770,10 +4806,8 @@ function init(){
  for(let i=0;i<16;i++){const rx=-55+(i%2?6.5:-6.5)+(Math.random()-.5)*3,rz=-220+i*14;
    const rock=new THREE.Mesh(new THREE.IcosahedronGeometry(.7+Math.random()*1.1,0),MAT.rock);
    rock.position.set(rx,.45,rz);rock.rotation.set(Math.random()*3,Math.random()*3,0);
-   rock.castShadow=true;scene.add(rock);tree(-55+(i%2?10:-10),rz+6,.9+Math.random()*.6)}
-
-
- // ===== تقاطع عيسى الشمالي (جسر فوق الطريق السريع) + الطريق الشرقي للميناء =====
+   rock.castShadow=true;scene.add(rock);tree(-55+(i%2?10:-10),rz+6,.9+Math.random()*.6)}};
+ const _buildNorthBridge=()=>{ // ===== تقاطع عيسى الشمالي (جسر فوق الطريق السريع) + الطريق الشرقي للميناء =====
  {const deckMat=new THREE.MeshStandardMaterial({map:loadTex('asphalt_diff.jpg',2,2),roughness:.5});
   const conc2=new THREE.MeshStandardMaterial({map:loadTex('concrete_diff.jpg',2,2),roughness:.7});
   // ground apron at ramp foot (off-road zone) + eastern bypass road + harbour link
@@ -4831,8 +4865,8 @@ function init(){
     new THREE.MeshBasicMaterial({map:signTex('عيسى','#1d4ed8','#ffffff'),side:THREE.DoubleSide}));
    disc.position.set(x,5.2,172.7);scene.add(disc)})}
 
-
- // ===== سوق عيسى للمستعمل (east lot): display cars, office, bunting =====
+ }; if(IS_IOS)_pendingBuilds.push(_buildHighwayCore,_buildRoughRoad,_buildNorthBridge);else{_buildHighwayCore();_buildRoughRoad();_buildNorthBridge()} // step 428: highway/rough-road/north-bridge are three queue entries so the 12ms budget yields between them (step 409 deferral kept); desktop unchanged
+ const _buildMarket=()=>{ // ===== سوق عيسى للمستعمل (east lot): display cars, office, bunting =====
  {const conn=new THREE.Mesh(new THREE.PlaneGeometry(56,8),MAT.asphalt.clone());
   conn.material.map=loadTex('asphalt_diff.jpg',14,2);conn.rotation.x=-Math.PI/2;
   conn.position.set(34,.012,MARKET.z);conn.receiveShadow=true;scene.add(conn);
@@ -4871,8 +4905,8 @@ function init(){
      new THREE.MeshStandardMaterial({color:flagCols[i%5],roughness:.8,side:THREE.DoubleSide}),
      fx,fy,MARKET.z+dz,scene,false);f.rotation.z=.15})}
   tree(MARKET.x-17,MARKET.z-14,1);tree(MARKET.x+17,MARKET.z+14,.9);
-  streetLight(MARKET.x-18,MARKET.z-6,1);streetLight(MARKET.x-18,MARKET.z+6,1)}
- // ===== بنك عيسى (east of city) + ATM kiosks =====
+  streetLight(MARKET.x-18,MARKET.z-6,1);streetLight(MARKET.x-18,MARKET.z+6,1)}};
+ const _buildBank=()=>{ // ===== بنك عيسى (east of city) + ATM kiosks =====
  {const conn=new THREE.Mesh(new THREE.PlaneGeometry(62,8),MAT.asphalt.clone());
   conn.material.map=loadTex('asphalt_diff.jpg',16,2);conn.rotation.x=-Math.PI/2;
   conn.position.set(34,.012,BANK.z);conn.receiveShadow=true;scene.add(conn);
@@ -4906,9 +4940,8 @@ function init(){
     new THREE.MeshBasicMaterial({map:signTex('🏧 بنك عيسى','#052e16','#86efac')}));
    scr.position.set(0,1.45,.37);g.add(scr);
    box(1.3,.14,.9,new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:.7,roughness:.3}),0,2.1,0,g,false);
-   scene.add(g);colliders.push({x:a[0],z:a[1],hw:.7,hd:.55})})}
-
- // ===== معرض عيسى للسيارات الجديدة (south-west showroom) + test drives =====
+   scene.add(g);colliders.push({x:a[0],z:a[1],hw:.7,hd:.55})})}};
+ const _buildShowroom=()=>{ // ===== معرض عيسى للسيارات الجديدة (south-west showroom) + test drives =====
  {const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,8),MAT.asphalt.clone());
   conn.material.map=loadTex('asphalt_diff.jpg',18,2);conn.rotation.x=-Math.PI/2;
   conn.position.set(-30,.012,SHOWROOM.z);conn.receiveShadow=true;scene.add(conn);
@@ -4952,7 +4985,8 @@ function init(){
    colliders.push({x:SHOWROOM.x+17,z:SHOWROOM.z+dz,hw:.3,hd:.3})});
   tree(SHOWROOM.x+16,SHOWROOM.z-13,1);tree(SHOWROOM.x+16,SHOWROOM.z+13,.9);
   streetLight(SHOWROOM.x+15,SHOWROOM.z-6,-1);streetLight(SHOWROOM.x+15,SHOWROOM.z+6,-1)}
- // ===== استراحة عيسى على الطريق السريع (west of highway) + pedestrian bridge =====
+ }; if(IS_IOS)_pendingBuilds.push(_buildMarket,_buildBank,_buildShowroom);else{_buildMarket();_buildBank();_buildShowroom()} // step 427: market/bank/showroom are three queue entries so the 12ms budget yields between them (step 409 deferral kept); desktop unchanged
+ const _buildRestCore=()=>{ // ===== استراحة عيسى على الطريق السريع (west of highway) + pedestrian bridge =====
  {const rx=REST.x,rz=REST.z;
   // connector road from the cross road (z=0) north to the rest area
   const restRoad=new THREE.Mesh(new THREE.PlaneGeometry(10,44),MAT.asphalt.clone());
@@ -4981,6 +5015,8 @@ function init(){
     new THREE.MeshBasicMaterial({map:signTex(nm,bg)}));
    sh.position.set(sx,4.9,rz-.1);sh.rotation.y=Math.PI;scene.add(sh);
    box(5.4,3.4,.16,new THREE.MeshStandardMaterial({color:0x111827,emissive:0xffe2b0,emissiveIntensity:.6,metalness:.6,roughness:.12}),sx,1.7,rz-.06,scene,false)});
+ }};
+ const _buildRestTerraceFuel=()=>{ {const rx=REST.x,rz=REST.z;
   // shaded terrace: canopy + picnic tables with umbrellas
   box(30,.28,6,new THREE.MeshStandardMaterial({color:0xb45309,metalness:.4,roughness:.4,emissive:0x92400e,emissiveIntensity:.3}),rx,4.4,rz-3.4);
   [-14,-7,0,7,14].forEach(dx=>{cyl(.1,.1,4.4,MAT.metal,rx+dx,2.2,rz-6.1);
@@ -5005,6 +5041,8 @@ function init(){
    box(.85,1.5,.55,new THREE.MeshStandardMaterial({color:0xf8fafc,metalness:.4,roughness:.35,emissive:0x38bdf8,emissiveIntensity:.25}),px2,.75,rz-4);
    box(.6,.45,.06,new THREE.MeshBasicMaterial({color:0x0ea5e9}),px2,1.12,rz-4.3,scene,false);
    colliders.push({x:px2,z:rz-4,hw:.55,hd:.45})}
+ }};
+ const _buildRestTrucksBridge=()=>{ {const rx=REST.x,rz=REST.z;
   // truck parking (east side): long bays + 2 parked trucks
   for(let i=0;i<4;i++)box(.18,.04,13,markMat,rx+13.5+i*3.4,.12,rz-8,scene,false);
   const truckSign=new THREE.Mesh(new THREE.PlaneGeometry(11,1.6),
@@ -5039,8 +5077,8 @@ function init(){
   streetLight(rx-22,rz-14,1);streetLight(rx+22,rz-14,-1);streetLight(rx,rz+16,1);
   [[rx-26,rz+12],[rx+26,rz+12],[rx-26,rz-16],[rx+27,rz-2],[rx-9,rz+18],[rx+10,rz+18]]
    .forEach(([x,z],i)=>tree(x,z,1+(i%3)*.25));
- }
- // ===== رادارات سرعة ثابتة + مركز شرطة عيسى =====
+ }};
+ const _buildRadarsStation=()=>{ // ===== رادارات سرعة ثابتة + مركز شرطة عيسى =====
  {const RADARS=[[9.5,72,50],[-9.5,-88,50],[9.5,168,60],[166,-72,120],[184,112,120],[74,9.5,70]];
   RADARS.forEach(([x,z,limit])=>{
    cyl(.09,.11,4.6,MAT.metal,x,2.3,z);
@@ -5096,9 +5134,8 @@ function init(){
    cone.position.set(px-10+i*5,.43,pz-13.5);cone.castShadow=true;scene.add(cone)}
   streetLight(px-15,pz-12,1);streetLight(px+15,pz-12,-1);
   tree(px-17,pz+8,1.1);tree(px+17,pz+10,1);tree(px+16,pz-14,.9);
- }
-
- // ===== ميناء عيسى + منارة + كورنيش (east beach) =====
+ }};
+ const _buildHarborCore=()=>{ // ===== ميناء عيسى + منارة + كورنيش (east beach) =====
  {const hx=HARBOR.x,hz=HARBOR.z;
   const corniche=new THREE.Mesh(new THREE.PlaneGeometry(130,10),MAT.asphalt.clone());
   corniche.material.map=loadTex('asphalt_diff.jpg',30,2);corniche.rotation.x=-Math.PI/2;
@@ -5124,6 +5161,10 @@ function init(){
   const pierSign=new THREE.Mesh(new THREE.PlaneGeometry(8.5,1.6),
    new THREE.MeshBasicMaterial({map:signTex('🎣 رصيف الصيد — صيد سمك عيسى','#164e63','#a5f3fc'),side:THREE.DoubleSide}));
   pierSign.position.set(hx,3.6,hz-2);scene.add(pierSign);
+ }
+ };
+ const _buildHarborLighthouse=()=>{
+ {const hx=HARBOR.x,hz=HARBOR.z;
   // lighthouse: red/white stripes, lamp room, rotating beam
   const lhX=hx+17,lhZ=hz-5;
   for(let i=0;i<5;i++)cyl(2.15-i*.17,2.35-i*.17,3.1,
@@ -5141,6 +5182,10 @@ function init(){
    new THREE.MeshBasicMaterial({map:signTex('🗼 منارة عيسى','#7f1d1d','#fecaca'),side:THREE.DoubleSide}));
   lhSign.position.set(lhX,4.4,lhZ+2.6);scene.add(lhSign);
   colliders.push({x:lhX,z:lhZ,hw:2.3,hd:2.3});
+ }
+ };
+ const _buildHarborBoatsMarket=()=>{
+ {const hx=HARBOR.x,hz=HARBOR.z;
   // fishing boats bobbing by the pier + buoys
   const boatCols=[0x2563eb,0xdc2626,0x059669,0xf59e0b,0xf8fafc];
   for(let i=0;i<5;i++){const g=new THREE.Group();
@@ -5178,8 +5223,9 @@ function init(){
   colliders.push({x:hx-19,z:hz+6.5,hw:1.2,hd:2.5});
   streetLight(hx-14,hz+10,1);streetLight(hx+14,hz+10,-1);
   tree(hx-24,hz+3,1.05);tree(hx+23,hz+4,.95)}
+ }; if(IS_IOS)_pendingBuilds.push(_buildRestCore,_buildRestTerraceFuel,_buildRestTrucksBridge,_buildRadarsStation,_buildHarborCore,_buildHarborLighthouse,_buildHarborBoatsMarket);else{_buildRestCore();_buildRestTerraceFuel();_buildRestTrucksBridge();_buildRadarsStation();_buildHarborCore();_buildHarborLighthouse();_buildHarborBoatsMarket()} // step 434: harbor core/lighthouse/boats-market are three queue entries so the 12ms budget yields between them; desktop unchanged // step 429: rest core/terrace-fuel/trucks-bridge are three queue entries so the 12ms budget yields between them (step 425 split kept); desktop unchanged // step 425: rest/radars-station/harbor are three queue entries so the 12ms budget yields between them (step 409 deferral kept); desktop unchanged
 
- // ===== ملعب عيسى (stadium north-east of city, playable ball) =====
+ const _buildStadiumPitch=()=>{ // ===== ملعب عيسى (stadium north-east of city, playable ball) =====
  {const sx=STADIUM.x,sz=STADIUM.z;
   box(46,.08,8,MAT.asphalt,sx-52,.04,sz,scene,false); // connector road from city road
   for(let x=sx-72;x<sx-32;x+=7){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.18),markMat);
@@ -5203,6 +5249,8 @@ function init(){
    const net=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.6,7.2),
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,wireframe:true}));
    net.position.set(gx+side*1.1,1.3,sz);scene.add(net)});
+ }};
+ const _buildStadiumStands=()=>{ {const sx=STADIUM.x,sz=STADIUM.z;
   // stepped stands (blue/white seats = custom emblem colours), gap at west entrance
   const seatCols=[0x2563eb,0xf8fafc,0x1d4ed8,0xe2e8f0];
   const stand=(cx,cz,len,alongX)=>{for(let r=0;r<5;r++){
@@ -5229,6 +5277,8 @@ function init(){
   const board=new THREE.Mesh(new THREE.PlaneGeometry(17,5.3),
    new THREE.MeshBasicMaterial({map:boardTex}));
   board.position.set(sx,8.6,sz+31.5);board.rotation.y=Math.PI;scene.add(board);
+ }};
+ const _buildStadiumLightsBall=()=>{ {const sx=STADIUM.x,sz=STADIUM.z;
   // 4 floodlight pylons
   [[-36,-26],[36,-26],[-36,26],[36,26]].forEach(([dx,dz])=>{
    cyl(.16,.22,15,MAT.metal,sx+dx,7.5,sz+dz);
@@ -5253,15 +5303,15 @@ function init(){
    g.fillStyle='#2563eb';g.beginPath();g.arc(128,64,15,0,7);g.fill()});
   ball=new THREE.Mesh(new THREE.SphereGeometry(.85,26,20),
    new THREE.MeshStandardMaterial({map:ballTex,roughness:.55}));
-  ball.position.set(sx,.9,sz);ball.castShadow=true;scene.add(ball)}
- // place markers
+  ball.position.set(sx,.9,sz);ball.castShadow=true;scene.add(ball)}};
+ const _buildMarkers=()=>{ // place markers
  places.forEach(p=>{const [x,z]=p.pos;const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.75,36),new THREE.MeshBasicMaterial({color:0xffd83d,transparent:true,opacity:.85,side:THREE.DoubleSide}));
    ring.rotation.x=-Math.PI/2;ring.position.set(x,.07,z);scene.add(ring);p.ring=ring;
    const s=new THREE.Mesh(new THREE.PlaneGeometry(6.5,1.45),new THREE.MeshBasicMaterial({map:signTex(p.icon+' '+p.name,'#0f172a'),side:THREE.DoubleSide}));
    s.position.set(x,4.6,z);scene.add(s);p.sign=s});
  marker=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,16,28,1,true),new THREE.MeshBasicMaterial({color:0x22ff66,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));
- marker.visible=false;scene.add(marker);
- // festival plaza east of the houses: stalls, string lights, balloons, ferris wheel, stage
+ marker.visible=false;scene.add(marker)};
+ const _buildFestivalCore=()=>{ // festival plaza east of the houses: stalls, string lights, balloons, ferris wheel, stage
  {const fx=FEST.x,fz=FEST.z;
   const pad=new THREE.Mesh(new THREE.CircleGeometry(24,40),MAT.pavingPlaza);
   pad.rotation.x=-Math.PI/2;pad.position.set(fx,.045,fz);pad.receiveShadow=true;scene.add(pad);
@@ -5285,6 +5335,9 @@ function init(){
    for(let j=0;j<5;j++)box(.5,.4,.5,new THREE.MeshStandardMaterial({color:stallCols[(i+j)%6],roughness:.6}),
     -1.6+j*.8,1.32,-.4,g);
    colliders.push({x:sx,z:sz,hw:2.3,hd:1.6})}
+ }};
+ const _buildFestivalLightsBalloons=()=>{ {const fx=FEST.x,fz=FEST.z;
+  const stallCols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xa855f7,0xec4899];
   // string lights between poles around the plaza
   const bulbGeo=new THREE.SphereGeometry(.11,8,6);
   for(let i=0;i<8;i++){const a1=i/8*Math.PI*2,a2=(i+1)/8*Math.PI*2;
@@ -5302,6 +5355,9 @@ function init(){
    b.userData={y0:b.position.y,ph:Math.random()*7};scene.add(b);balloons.push(b);
    const str=cyl(.012,.012,2.6,MAT.metal,b.position.x,b.position.y-1.7,b.position.z,scene,4);
    str.castShadow=false;b.userData.str=str}
+ }};
+ const _buildFestivalStageWheel=()=>{ {const fx=FEST.x,fz=FEST.z;
+  const stallCols=[0xef4444,0x3b82f6,0xf59e0b,0x22c55e,0xa855f7,0xec4899];
   // stage with emblem backdrop
   box(11,1,6,MAT.wood,fx,0.5,fz+15);colliders.push({x:fx,z:fz+15,hw:5.6,hd:3.1});
   const back=new THREE.Mesh(new THREE.PlaneGeometry(10,4.6),
@@ -5333,6 +5389,7 @@ function init(){
    new THREE.MeshStandardMaterial({map:loadTex('snow_diff.jpg',140,140),normalMap:loadTex('snow_nor.jpg',140,140,false),normalScale:new THREE.Vector2(.65,.65),roughnessMap:loadTex('snow_rough.jpg',140,140,false),color:0xf4f8ff,roughness:.8,transparent:true,opacity:.55}));
   snowGround.rotation.x=-Math.PI/2;snowGround.position.set(20,.018,-10);
   snowGround.visible=false;snowGround.receiveShadow=true;scene.add(snowGround)}
+ }; if(IS_IOS)_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands,_buildStadiumLightsBall,_buildMarkers,_buildFestivalCore,_buildFestivalLightsBalloons,_buildFestivalStageWheel);else{_buildStadiumPitch();_buildStadiumStands();_buildStadiumLightsBall();_buildMarkers();_buildFestivalCore();_buildFestivalLightsBalloons();_buildFestivalStageWheel()} // step 436: stadium pitch/stands/lights-ball are three queue entries so the 12ms budget yields between them; desktop unchanged // step 430: festival core/lights-balloons/stage-wheel are three queue entries so the 12ms budget yields between them (step 426 split kept); desktop unchanged // step 426: stadium/markers/festival are three queue entries so the 12ms budget yields between them (step 408 deferral kept); desktop unchanged
  // cars
  drawPlate();drawBody();drawFlag();
  car=makeCar(0x123a7a);car.position.set(3.2,0,95);S.heading=Math.PI;
@@ -5376,9 +5433,10 @@ function init(){
  car.userData.spoiler.visible=$('spoilerSel').value!=='0';
  if(hadSave)setTimeout(()=>msg('💾 رجعنا تقدمك المحفوظ يا عيسى'),600);
  buildPassenger();applyCabin();applyTuneVisual();
- police=makeCar(0xffffff,true);police.position.set(-4.2,0,18);police.rotation.y=.25;
+ const _buildPolice=()=>{police=makeCar(0xffffff,true);police.position.set(-4.2,0,18);police.rotation.y=.25};
+ if(IS_IOS)_pendingBuilds.push(_buildPolice);else _buildPolice(); // step 417: iOS main police car builds progressively after first frame, not inside init; desktop unchanged
 
- // ===== POLICE HELICOPTER + SPIKE STRIP + POLICE SUV (2+ stars) =====
+ const _buildPoliceHeli=()=>{ // ===== POLICE HELICOPTER (2+ stars) =====
  {
   const g=new THREE.Group();g.visible=false;scene.add(g);
   const bodyMat=new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:.35,metalness:.25});
@@ -5413,6 +5471,8 @@ function init(){
   heliCone.position.y=-18;g.add(heliCone);
   const spot=new THREE.PointLight(0xfff2bb,0,70);spot.position.y=-3;g.add(spot);g.userData.spot=spot;
   g.position.set(40,36,82);policeHeli=g;
+ }};
+ const _buildSpikeSuv=()=>{ {
   // spike strip (hidden until deployed)
   const sg=new THREE.Group();sg.visible=false;scene.add(sg);
   box(11,.09,.7,new THREE.MeshStandardMaterial({map:loadTex('spike_diff.jpg',6,1),normalMap:loadTex('spike_nor.jpg',6,1,false),normalScale:new THREE.Vector2(.6,.6),roughnessMap:loadTex('spike_rough.jpg',6,1,false),color:0x3a4356,roughness:.65,metalness:.7}) /* scanned spike-strip steel (step 339) */,0,.06,0,sg);
@@ -5426,7 +5486,8 @@ function init(){
   // police SUV (taller, joins at 2+ stars)
   policeSuv=makeCar(0xffffff,true);policeSuv.scale.set(1.1,1.42,1.06);
   policeSuv.position.set(46,0,82);policeSuv.visible=false;
- }
+ }};
+ const _buildCheckpoint=()=>{
 
  // ===== MOVING POLICE CHECKPOINT (relocates; inspection / flee offence) =====
  {
@@ -5457,13 +5518,15 @@ function init(){
     spots:[[3,-150],[171.5,-85],[-55,-175],[-3,165]]};
   g.position.set(3,0,-150);
  }
+ }; if(IS_IOS)_pendingBuilds.push(_buildPoliceHeli,_buildSpikeSuv,_buildCheckpoint);else{_buildPoliceHeli();_buildSpikeSuv();_buildCheckpoint()} // step 431: heli/spike-SUV/checkpoint are three queue entries so the 12ms budget yields between them (step 411 deferral kept); desktop unchanged // step 411: iOS heli/spike/SUV/checkpoint build progressively after first frame, not inside init; desktop unchanged
  // highway fast traffic (3 lanes each way)
  [2.2,5.9,9.6].forEach((dx,li)=>{[-1,1].forEach(side=>{
-   const tc=makeCar([0x0ea5e9,0xf8fafc,0x111827,0xdc2626,0xf59e0b,0x16a34a][li*2+(side>0?1:0)],false,true);
+   const _mkHwy=()=>{const tc=makeCar([0x0ea5e9,0xf8fafc,0x111827,0xdc2626,0xf59e0b,0x16a34a][li*2+(side>0?1:0)],false,true);
    const lane=175+side*dx,dir=side>0?-1:1;
    tc.position.set(lane,0,-200+li*95+(side>0?45:0));tc.rotation.y=dir<0?0:Math.PI;
-   traffic.push({g:tc,dir,speed:21+li*4+Math.random()*3,lane})})});
- // ===== ANIMALS: sheep/goats by the rough road + cats in the city =====
+   traffic.push({g:tc,dir,speed:21+li*4+Math.random()*3,lane});if(IS_IOS)applyDensity()};
+   if(IS_IOS)_pendingBuilds.push(_mkHwy);else _mkHwy()})}); // step 405: iOS highway traffic builds one car per progressive chunk after first frame, not 6 makeCar calls inside init; desktop unchanged
+ const _buildAnimals=()=>{ // ===== ANIMALS: sheep/goats by the rough road + cats in the city =====
  function makeAnimal(kind,x,z){
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
   const conf={sheep:{body:0xf1ead8,head:0x44403c,s:1},goat:{body:0x9a7b5f,head:0x6b4f35,s:.85},
@@ -5489,6 +5552,8 @@ function init(){
  for(let i=0;i<4;i++)makeAnimal('goat',-44-Math.random()*5,-190+i*44);
  for(let i=0;i<5;i++)makeAnimal('cat',(i%2?9.6:-9.6),-140+i*62);
 
+};
+ const _buildOffroadCore=()=>{
  // ===== OFF-ROAD MOUNTAIN ZONE (SE, center 118,195): dirt loop, hills, mud, rocks =====
  const dirtMat=new THREE.MeshStandardMaterial({map:loadTex('mud_diff.jpg',14,14),normalMap:loadTex('mud_nor.jpg',14,14,false),normalScale:new THREE.Vector2(.85,.85),roughnessMap:loadTex('mud_rough.jpg',14,14,false),roughness:1,envMapIntensity:.3});
  const dirt=new THREE.Mesh(new THREE.CircleGeometry(46,40),dirtMat);
@@ -5515,6 +5580,8 @@ function init(){
    rock.position.set(x,rs*.55,z);rock.rotation.set(Math.random()*3,Math.random()*3,0);
    rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
    colliders.push({x,z,hw:rs,hd:rs})}
+};
+ const _buildOffroadCourse=()=>{
  // mud puddles on the loop (slow you down unless off-road car) + cones marking the course
  window.__mud=[];
  const mudMat=new THREE.MeshStandardMaterial({map:loadTex('mud_diff.jpg',1,1),normalMap:loadTex('mud_nor.jpg',1,1,false),normalScale:new THREE.Vector2(.6,.6),color:0x6b4e33,metalness:.3,roughness:.22,envMapIntensity:1.3});
@@ -5532,12 +5599,14 @@ function init(){
    const ramp=box(4.4,.28,5.2,MAT.wood,x,.75,z);ramp.rotation.y=ry;ramp.rotation.x=.0;
    const tilt=box(4.4,.24,5.6,MAT.wood,x,0,z);tilt.rotation.y=ry;
    tilt.position.y=.8;tilt.rotation.order='YXZ';tilt.rotation.x=-.3;ramp.visible=false});
+ }; if(IS_IOS)_pendingBuilds.push(_buildAnimals,_buildOffroadCore,_buildOffroadCourse);else{_buildAnimals();_buildOffroadCore();_buildOffroadCourse()} // step 432: animals/off-road-core/off-road-course are three queue entries so the 12ms budget yields between them (step 410 deferral kept); desktop unchanged // step 410: iOS animals/off-road zone build progressively after first frame, not inside init; desktop unchanged
 
  const tColors=[0xb91c1c,0xe5e7eb,0x334155,0x166534,0xf59e0b,0x6d28d9];
- for(let i=0;i<8;i++){const tc=makeCar(tColors[i%tColors.length],false,true);
+ for(let i=0;i<8;i++){const _mkCity=()=>{const tc=makeCar(tColors[i%tColors.length],false,true);
    const lane=i%2?3.4:-3.4,dir=i%2?-1:1;tc.position.set(lane,0,-190+i*48);tc.rotation.y=dir<0?0:Math.PI;
-   traffic.push({g:tc,dir,speed:8+Math.random()*5,lane})}
- // pedestrians simple figures
+   traffic.push({g:tc,dir,speed:8+Math.random()*5,lane});if(IS_IOS)applyDensity()};
+   if(IS_IOS)_pendingBuilds.push(_mkCity);else _mkCity()} // step 405: iOS city traffic builds one car per progressive chunk after first frame, not 8 makeCar calls inside init; desktop unchanged
+ const _buildPedsBirds=()=>{ // pedestrians simple figures
  for(let i=0;i<16;i++){const p=new THREE.Group();const c=[0xef4444,0x3b82f6,0x22c55e,0xf59e0b,0xec4899][i%5];
    const mat=new THREE.MeshStandardMaterial({color:c,roughness:.8});
    const torso=cyl(.19,.23,.72,mat,0,1.05,0,p,12);const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),new THREE.MeshStandardMaterial({color:0xd9a066,roughness:.7}));head.position.y=1.62;head.castShadow=true;p.add(head);
@@ -5546,7 +5615,8 @@ function init(){
  // birds
  const birdMat=new THREE.MeshBasicMaterial({color:0x111827,side:THREE.DoubleSide});
  for(let i=0;i<14;i++){const b=new THREE.Group();[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.PlaneGeometry(.9,.28),birdMat);w.position.x=s*.45;w.rotation.z=s*.45;b.add(w)});
-   b.position.set((Math.random()-.5)*160,34+Math.random()*22,-120-Math.random()*120);scene.add(b);birds.push({g:b,ph:Math.random()*7})}
+   b.position.set((Math.random()-.5)*160,34+Math.random()*22,-120-Math.random()*120);scene.add(b);birds.push({g:b,ph:Math.random()*7})}};
+ if(IS_IOS)_pendingBuilds.push(_buildPedsBirds);else _buildPedsBirds(); // step 412: iOS pedestrians+birds build progressively after first frame, not inside init; desktop unchanged
  // rain
  const N=IS_IOS?500:2600,pos=new Float32Array(N*3);
  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*90;pos[i*3+1]=Math.random()*42;pos[i*3+2]=(Math.random()-.5)*90}
@@ -5557,8 +5627,8 @@ function init(){
 let _rsW=innerWidth,_rsH=innerHeight,_rsPend=false;
 addEventListener('resize',()=>{if(_rsPend)return;_rsPend=true;requestAnimationFrame(()=>{_rsPend=false;if(innerWidth===_rsW&&innerHeight===_rsH)return;_rsW=innerWidth;_rsH=innerHeight;camera.aspect=_rsW/_rsH;camera.updateProjectionMatrix();renderer.setSize(_rsW,_rsH)})});
  $('loading').style.display='none';
- _pendingBuilds.push(buildCinema,buildZoo); // step 403: cinema+zoo build progressively after first frame too, not synchronously inside init before any frame renders
- buildUI();animate();_runPendingBuilds(); // step 397: queued areas build progressively after first frame
+ _pendingBuilds.push(buildCinema,buildZooGrounds,...ZOO_ENCS.map(([k,l,b],i)=>()=>buildZooEnclosure(k,l,b,i)),buildZooTrees); // step 437: zoo grounds + one queue entry per enclosure + trees so the 12ms budget yields inside the zoo; same order // step 403: cinema+zoo build progressively after first frame too, not synchronously inside init before any frame renders
+ buildUI();animate();if(IS_IOS)requestAnimationFrame(()=>requestAnimationFrame(_runPendingBuilds));else _runPendingBuilds(); // step 423: iOS first frame paints before progressive area builds start; desktop unchanged (step 397 chunks)
 }
 // ---------- Audio ----------
 let AC,engOsc,engOsc2,engGain,engFilter,hornOsc,hornGain,sirenOsc,sirenGain;let acGain=null,radioGain=null;
@@ -7188,7 +7258,7 @@ function zooAnimal(kind,cx,cz){
  zooAnimals.push({g,kind,legs,head,bx:cx,bz:cz,heading:Math.random()*6.28,
   speed:kind==='monkey'?.85:kind==='elephant'?.32:.5,phase:Math.random()*7,t:Math.random()*5});
 }
-function buildZoo(){
+function buildZooGrounds(){
  const zx=ZOO.x,zz=ZOO.z;
  // connector road south from the driving school + sandy grounds
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(9,44),MAT.asphalt.clone());
@@ -7219,10 +7289,11 @@ function buildZoo(){
  const lineMat=new THREE.MeshBasicMaterial({color:0xf8fafc,transparent:true,opacity:.75});
  for(let i=0;i<5;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.16,5.2),lineMat);
   m.rotation.x=-Math.PI/2;m.position.set(99.6,.035,-104-i*6);scene.add(m)}
- const encs=[['lion','🦁 الأسد','#92400e'],['elephant','🐘 الفيل','#334155'],
-  ['giraffe','🦒 الزرافة','#a16207'],['zebra','🦓 الحمار الوحشي','#111827'],
-  ['monkey','🐒 القرد','#7c4a21'],['camel','🐪 الجمل','#b45309']];
- encs.forEach(([kind,label,bg],i)=>{
+}
+const ZOO_ENCS=[['lion','🦁 الأسد','#92400e'],['elephant','🐘 الفيل','#334155'],
+ ['giraffe','🦒 الزرافة','#a16207'],['zebra','🦓 الحمار الوحشي','#111827'],
+ ['monkey','🐒 القرد','#7c4a21'],['camel','🐪 الجمل','#b45309']];
+function buildZooEnclosure(kind,label,bg,i){
   const cx=92+(i%3)*26,cz=i<3?-150:-176,w=22,d=18;
   // grass inside enclosure
   const gr=new THREE.Mesh(new THREE.PlaneGeometry(w,d),
@@ -7256,9 +7327,8 @@ function buildZoo(){
    colliders.push({x:cx+3,z:cz-1,hw:1.3,hd:1.3})}
   zooAnimal(kind,cx+(i%2?2.5:-2.5),cz+(i%3-1)*2);
   if(kind==='zebra'||kind==='monkey')zooAnimal(kind,cx-4.5,cz+3.5);
- });
- [[80,-138],[156,-138],[80,-188],[156,-188]].forEach(([x,z])=>tree(x,z,1.1));
 }
+function buildZooTrees(){[[80,-138],[156,-138],[80,-188],[156,-188]].forEach(([x,z])=>tree(x,z,1.1))}
 function zooTick(dt,t){
  if(S.zooCd>0)S.zooCd-=dt;
  zooAnimals.forEach(a=>{a.t-=dt;
@@ -7624,7 +7694,7 @@ function netTick(dt){
   rp.g.rotation.y+=dh*k})}
 
 // ===== in-game updates: version check against version.json, changelog, reload =====
-const GAME_VERSION='3.107.0',GAME_BUILD='31/12/2026';
+const GAME_VERSION='3.184.0',GAME_BUILD='31/12/2026';
 const UPD_KEY='issaCarGameUpdateV1';
 let updLatest=null,updBusy=false;
 function updPrefs(){try{return JSON.parse(localStorage.getItem(UPD_KEY))||{}}catch(e){return{}}}
@@ -7833,7 +7903,7 @@ document.querySelectorAll('[data-bank]').forEach(b=>b.onclick=()=>bankOp(b.datas
   const b=document.createElement('button');b.className='btn';b.textContent=S.owned[p.id]?'روح إله 📍':'اشتري';
   b.onclick=()=>{if(S.owned[p.id]){car.position.set(p.pos[0],0,p.pos[1]+6);msg('وصلت عند '+p.name);return}
    if(S.money<p.price&&false)return; S.money-=0;S.owned[p.id]=true;b.textContent='روح إله 📍';
-   p.ring.material.color.set(0x22ff66);msg('مبروك! صار '+p.name+' إلك 🎉 (مجاني للمالك)');moneyFmt();saveGame()};
+   if(p.ring)p.ring.material.color.set(0x22ff66);msg('مبروك! صار '+p.name+' إلك 🎉 (مجاني للمالك)');moneyFmt();saveGame()};
   d.appendChild(b);bl.appendChild(d)});
  // missions
  const missions=[
@@ -7846,7 +7916,7 @@ document.querySelectorAll('[data-bank]').forEach(b=>b.onclick=()=>bankOp(b.datas
  missions.forEach(m=>{const d=document.createElement('div');d.className='item';
   d.innerHTML=`<div><b>${m.name}</b><br>${m.desc} • جائزة ${m.reward} • ${m.time} ثانية</div>`;
   const b=document.createElement('button');b.className='btn';b.textContent='ابدأ';
-  b.onclick=()=>{S.mission={...m,left:m.time};marker.position.set(m.target[0],8,m.target[1]);marker.visible=true;
+  b.onclick=()=>{S.mission={...m,left:m.time};if(marker){marker.position.set(m.target[0],8,m.target[1]);marker.visible=true}
    _panels.forEach(p=>p.style.display='none');msg(m.name+' — اتبع العمود الأخضر والخريطة!')};
   d.appendChild(b);ml.appendChild(d)});
  taxiStats();delivStats();raceStats();truckStats();
@@ -9315,7 +9385,7 @@ function licenseTick(dt,speedKmh){
  licPaintT-=dt;if(licPaintT<=0){licPaintT=1;paintLicense()}}
 // === black points end ===
 function offence(reason,starsAdd=1){if(S.offCd>0)return;S.offCd=6;
- const d=Math.min(car.position.distanceTo(police.position),checkpoint?car.position.distanceTo(checkpoint.g.position):999);
+ const d=Math.min(police?car.position.distanceTo(police.position):999,checkpoint?car.position.distanceTo(checkpoint.g.position):999); // step 417: police may not be built yet on iOS
  if(d<85){S.stars=clamp(S.stars+starsAdd,1,5);S.chase=true;S.escapeT=0;
   const bp=addBlackPoints(starsAdd+(S.licSuspT>0?2:0),reason+(S.licSuspT>0?' والرخصة مسحوبة':''));
   if(S.licSuspT<590)msg('🚔 الشرطة شافتك: '+reason+' — اهرب أو وقّف! (نقاط سوداء: '+bp+'/12)')}
@@ -10958,7 +11028,7 @@ function wheatReward(left,total){return Math.round(3100+Math.max(0,left)*20+(tot
 function paintWheatFarm(){const el=$('wheatStats');if(el)el.textContent=
  '— خلصت التحدي '+S.wheatFarm.done+' مرة'+(S.wheatFarm.best?' • أسرع وقت '+Math.round(S.wheatFarm.best)+' ثانية':'')+
  ' • ربحت منه '+S.wheatFarm.earned+' • زرت الضيعة '+S.wheatFarm.visits+' مرة'}
-function buildWheatFarm(){
+function buildWheatFarmCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),wheatMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,WHEATFARM.z);conn.receiveShadow=true;scene.add(conn);
  const field=new THREE.Mesh(new THREE.CircleGeometry(52,44),wheatMat(0x65a30d,.98));
@@ -10988,6 +11058,8 @@ function buildWheatFarm(){
   cyl(.16,.2,1.5,wheatMat(0x92400e,.95),WHEATFARM.x-30+i*7,.75,WHEATFARM.z+off,scene,8)});
   if(i<8){box(7,.22,.22,wheatMat(0xb45309,.95),WHEATFARM.x-26.5+i*7,1.25,WHEATFARM.z-8);
    box(7,.22,.22,wheatMat(0xb45309,.95),WHEATFARM.x-26.5+i*7,1.25,WHEATFARM.z+8)}}
+}
+function buildWheatFarmMid(){
  // crop plots: wheat (gold), corn (tall green), watermelon (green balls), tomato (red dots)
  const plots=[['قمح',0xeab308,-26,-34],['ذرة',0x16a34a,8,-40],
   ['بطيخ',0x15803d,38,30],['بندورة',0xdc2626,-38,34]];
@@ -11012,6 +11084,8 @@ function buildWheatFarm(){
  for(let i=0;i<4;i++){const blade=box(.18,6.4,1.5,wheatMat(0xf8fafc,.8),0,3.4,0);
   const holder=new THREE.Group();holder.rotation.x=i*Math.PI/2;holder.add(blade);wheatMill.add(holder)}
  scene.add(wheatMill);
+}
+function buildWheatFarmYard(){
  // well + hay bales + tractor silhouette (descriptive, emblem on side)
  cyl(1.8,2,1.4,wheatMat(0x78716c,.95),WHEATFARM.x-12,.7,WHEATFARM.z+16,scene,16);
  cyl(1.5,1.5,.2,new THREE.MeshBasicMaterial({color:0x38bdf8}),WHEATFARM.x-12,1.45,WHEATFARM.z+16,scene,16);
@@ -11098,7 +11172,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! محصول الضيعة كله إلك يا عيسى',7500);return}
  if(wheatJob.left<=0){wheatJob=null;paintWheatMeshes();
   msg('🌾 خلص وقت تحدي السنابل يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildWheatFarm);
+_deferBuild(buildWheatFarmCore);_deferBuild(buildWheatFarmMid);_deferBuild(buildWheatFarmYard); // step 476: wheat-farm core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 
 // ===== قصر عيسى الملكي (palace + golden keys challenge) =====
@@ -11539,7 +11613,7 @@ function funfairReward(left,total){return Math.round(3700+Math.max(0,left)*22+(t
 function paintFunfair(){const el=$('funfairStats');if(el)el.textContent=
  '— خلصت التحدي '+S.funfair.done+' مرة'+(S.funfair.best?' • أسرع وقت '+Math.round(S.funfair.best)+' ثانية':'')+
  ' • ربحت منه '+S.funfair.earned+' • زرت الملاهي '+S.funfair.visits+' مرة'}
-function buildFunfair(){
+function buildFunfairCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),funfairMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,FUNFAIR.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(60,44),funfairMat(0x701a3d,.98));
@@ -11581,6 +11655,8 @@ function buildFunfair(){
  const coasterSign=new THREE.Mesh(new THREE.PlaneGeometry(13,2),
   new THREE.MeshBasicMaterial({map:signTex('🎢 أفعوانية عيسى','#450a0a','#fecaca'),side:THREE.DoubleSide}));
  coasterSign.position.set(cx-20,3.4,cz+20);coasterSign.rotation.y=-Math.PI/2;scene.add(coasterSign);
+}
+function buildFunfairRides(){
  // carousel with horses (rotating group)
  const carX=FUNFAIR.x-32,carZ=FUNFAIR.z+30;
  cyl(9.5,9.5,.7,funfairMat(0x7c2d12,.9),carX,.35,carZ,scene,28);
@@ -11624,6 +11700,8 @@ function buildFunfair(){
   chain.rotation.z=Math.cos(a)*.32;chain.rotation.x=-Math.sin(a)*.32;
   box(1.3,.5,1.3,funfairMat(col,.6),sx*1.36,6.2,sz*1.36,funfairSwing)});
  colliders.push({x:swX,z:swZ,hw:1.6,hd:1.6});
+}
+function buildFunfairArena(){
  // bumper cars arena
  const bpX=FUNFAIR.x, bpZ=FUNFAIR.z+38;
  box(30,.5,20,funfairMat(0x334155,.9),bpX,.25,bpZ);
@@ -11713,7 +11791,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! الملاهي كلها إلك يا عيسى',7500);return}
  if(funfairJob.left<=0){funfairJob=null;paintFunfairMeshes();
   msg('🎡 خلص وقت تحدي التذاكر الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildFunfair);
+_deferBuild(buildFunfairCore);_deferBuild(buildFunfairRides);_deferBuild(buildFunfairArena); // step 452: Funfair core/rides/arena are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== منتجع عيسى الثلجي (ski resort + golden snowflakes challenge) =====
 const SKI={x:262,z:1208};
@@ -11725,7 +11803,7 @@ function skiReward(left,total){return Math.round(3800+Math.max(0,left)*22+(total
 function paintSki(){const el=$('skiStats');if(el)el.textContent=
  '— خلصت التحدي '+S.ski.done+' مرة'+(S.ski.best?' • أسرع وقت '+Math.round(S.ski.best)+' ثانية':'')+
  ' • ربحت منه '+S.ski.earned+' • زرت المنتجع '+S.ski.visits+' مرة'}
-function buildSki(){
+function buildSkiCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),skiMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SKI.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(62,44),skiMat(0xf1f5f9,.95));
@@ -11748,6 +11826,8 @@ function buildSki(){
  const flagPole=cyl(.12,.12,7,skiMat(0x475569,.6),SKI.x+34,33,SKI.z-28,scene,7);
  box(3.4,1.8,.12,skiMat(0x2563eb,.7),SKI.x+35.8,35.6,SKI.z-28);
  colliders.push({x:SKI.x+34,z:SKI.z-28,hw:16,hd:16});
+}
+function buildSkiMid(){
  // chairlift: 5 towers diagonal + cable + 6 moving cabins
  const liftA={x:SKI.x-30,z:SKI.z+42},liftB={x:SKI.x+30,z:SKI.z-24};
  for(let i=0;i<=4;i++){const t=i/4,lx=liftA.x+(liftB.x-liftA.x)*t,lz=liftA.z+(liftB.z-liftA.z)*t,
@@ -11785,6 +11865,8 @@ function buildSki(){
    new THREE.MeshBasicMaterial({map:signTex(ch[0],'#451a03','#fde68a'),side:THREE.DoubleSide}));
   cs.position.set(cx-5.7,5.2,cz);cs.rotation.y=-Math.PI/2;scene.add(cs);
   colliders.push({x:cx,z:cz,hw:6,hd:4.6})});
+}
+function buildSkiYard(){
  // ice rink with circling skaters
  const rinkX=SKI.x-34,rinkZ=SKI.z+34;
  const rink=new THREE.Mesh(new THREE.CircleGeometry(15,36),
@@ -11881,7 +11963,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! المنتجع الثلجي كله إلك يا عيسى',7500);return}
  if(skiJob.left<=0){skiJob=null;paintSkiMeshes();
   msg('⛷️ خلص وقت تحدي الندف الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSki);
+_deferBuild(buildSkiCore);_deferBuild(buildSkiMid);_deferBuild(buildSkiYard); // step 480: Ski core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== واحة عيسى الصحراوية (desert oasis + golden dates challenge) =====
 const OASIS={x:262,z:1308};
@@ -11893,7 +11975,7 @@ function oasisReward(left,total){return Math.round(3900+Math.max(0,left)*22+(tot
 function paintOasis(){const el=$('oasisStats');if(el)el.textContent=
  '— خلصت التحدي '+S.oasis.done+' مرة'+(S.oasis.best?' • أسرع وقت '+Math.round(S.oasis.best)+' ثانية':'')+
  ' • ربحت منه '+S.oasis.earned+' • زرت الواحة '+S.oasis.visits+' مرة'}
-function buildOasis(){
+function buildOasisCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),oasisMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,OASIS.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(62,44),oasisMat(0xe7c98a,.98));
@@ -11914,6 +11996,8 @@ function buildOasis(){
   dune.scale.y=d[3]/d[2];dune.position.set(OASIS.x+d[0],0,OASIS.z+d[1]);
   dune.castShadow=true;scene.add(dune);
   colliders.push({x:OASIS.x+d[0],z:OASIS.z+d[1],hw:d[2]*.55,hd:d[2]*.55})});
+}
+function buildOasisPond(){
  // oasis pond with green rim + rocks
  const pondX=OASIS.x+6,pondZ=OASIS.z+8;
  const rim=new THREE.Mesh(new THREE.CircleGeometry(17.5,36),oasisMat(0x4d7c0f,.95));
@@ -11941,6 +12025,8 @@ function buildOasis(){
  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.25;
   palm(pondX+Math.cos(a)*20,pondZ+Math.sin(a)*20,8.5+(i%3))}
  [[-40,30],[-34,-38],[40,46]].forEach(t=>palm(OASIS.x+t[0],OASIS.z+t[1],9.5));
+}
+function buildOasisYard(){
  // 3 bedouin tents with carpets + campfire
  [['⛺ خيمة عيسى',-36,8,0x7c2d12],['☕ قهوة عربية',-22,-30,0x713f12],['🌴 تمر عيسى',34,-42,0x831843]]
  .forEach(t=>{const tx=OASIS.x+t[1],tz=OASIS.z+t[2];
@@ -12062,7 +12148,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! الواحة الصحراوية كلها إلك يا عيسى',7500);return}
  if(oasisJob.left<=0){oasisJob=null;paintOasisMeshes();
   msg('🏜️ خلص وقت تحدي التمر الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildOasis);
+_deferBuild(buildOasisCore);_deferBuild(buildOasisPond);_deferBuild(buildOasisYard); // step 459: oasis core/pond/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== شلالات عيسى (waterfall valley + golden apples challenge) =====
 const FALLS={x:262,z:1408};
@@ -12074,7 +12160,7 @@ function fallsReward(left,total){return Math.round(4000+Math.max(0,left)*22+(tot
 function paintFalls(){const el=$('fallsStats');if(el)el.textContent=
  '— خلصت التحدي '+S.falls.done+' مرة'+(S.falls.best?' • أسرع وقت '+Math.round(S.falls.best)+' ثانية':'')+
  ' • ربحت منه '+S.falls.earned+' • زرت الشلالات '+S.falls.visits+' مرة'}
-function buildFalls(){
+function buildFallsCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),fallsMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,FALLS.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(64,44),fallsMat(0x4d7c0f,.98));
@@ -12096,6 +12182,9 @@ function buildFalls(){
   rock.position.set(cliffX+row*2.2,3.4+row*5.4,FALLS.z-27+col*9+((i*13)%3));
   rock.rotation.set(i*1.3,i*2.1,i*.7);rock.castShadow=true;scene.add(rock)}
  colliders.push({x:cliffX+4,z:FALLS.z,hw:9,hd:30});
+}
+function buildFallsMid(){
+ const cliffX=FALLS.x+42; // step 468: cliff/lake anchors redeclared for waterfall/lake/bridge
  // waterfall: three translucent sheets + foam at the base
  const lakeX=FALLS.x+18,lakeZ=FALLS.z;
  [-6,0,6].forEach((dz,i)=>{
@@ -12133,6 +12222,9 @@ function buildFalls(){
  [-1.55,1.55].forEach(dx=>{
   box(.22,.22,13,fallsMat(0x78350f,.9),bridgeX+dx,1.9,lakeZ);
   for(let i=0;i<5;i++)box(.22,1.5,.22,fallsMat(0x78350f,.9),bridgeX+dx,1.15,lakeZ-6+i*3)});
+}
+function buildFallsYard(){
+ const lakeX=FALLS.x+18,lakeZ=FALLS.z; // step 468: lake anchors redeclared for lamps
  // watermill house south of the lake, wheel turning in the water
  const millX=FALLS.x-2,millZ=FALLS.z-30;
  box(12,7,10,fallsMat(0xf5f0e6,.9),millX,3.5,millZ);
@@ -12236,7 +12328,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! وادي الشلالات كله إلك يا عيسى',7500);return}
  if(fallsJob.left<=0){fallsJob=null;paintFallsMeshes();
   msg('🌊 خلص وقت تحدي التفاح الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildFalls);
+_deferBuild(buildFallsCore);_deferBuild(buildFallsMid);_deferBuild(buildFallsYard); // step 468: falls core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 
 // ===== بركان عيسى (volcano + golden gems challenge) =====
@@ -12552,7 +12644,7 @@ function spcityReward(left,total){return Math.round(4300+Math.max(0,left)*22+(to
 function paintSpcity(){const el=$('spcityStats');if(el)el.textContent=
  '— خلصت التحدي '+S.spcity.done+' مرة'+(S.spcity.best?' • أسرع وقت '+Math.round(S.spcity.best)+' ثانية':'')+
  ' • ربحت منه '+S.spcity.earned+' • زرت المدينة الفضائية '+S.spcity.visits+' مرة'}
-function buildSpcity(){
+function buildSpcityCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),spcityMat(0x3f3f46,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SPCITY.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),spcityMat(0x9ca3af,.98));
@@ -12593,6 +12685,8 @@ function buildSpcity(){
   new THREE.MeshBasicMaterial({color:0xef4444}));
  beacon.position.set(padX-9,30.8,SPCITY.z);scene.add(beacon);
  spcityAnim.push({beacon});
+}
+function buildSpcityDomes(){
  // 3 habitat domes with lit windows + plaques
  [['🏠 قبة السكن',-30,-34,0xdbeafe],['🔬 قبة المختبر',-34,36,0xbfdbfe],
   ['🌱 قبة الزراعة',16,44,0xbbf7d0]].forEach(d=>{
@@ -12643,6 +12737,8 @@ function buildSpcity(){
   arm.position.set(-.15,2.2,-.75);arm.rotation.x=.9;g.add(arm);
   g.position.set(SPCITY.x+sp[0],0,SPCITY.z+sp[1]);g.rotation.y=-Math.PI/2;scene.add(g);
   spcityAnim.push({arm,ph:i*1.6})});
+}
+function buildSpcityRocks(){
  // moon rocks + craters + stalls
  for(let i=0;i<12;i++){const a=i/12*Math.PI*2+.7,r=50+((i*17)%10),
    rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+((i*19)%10)/7),spcityMat(0x6b7280,.98));
@@ -12729,7 +12825,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! المدينة الفضائية كلها إلك يا عيسى',7500);return}
  if(spcityJob.left<=0){spcityJob=null;paintSpcityMeshes();
   msg('🚀 خلص وقت تحدي الأقمار الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSpcity);
+_deferBuild(buildSpcityCore);_deferBuild(buildSpcityDomes);_deferBuild(buildSpcityRocks); // step 455: space-city core/domes/rocks are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== قلعة عيسى الملكية (royal castle + golden shields challenge) =====
 const QALAA={x:262,z:1808};
@@ -12741,7 +12837,7 @@ function qalaaReward(left,total){return Math.round(4400+Math.max(0,left)*22+(tot
 function paintQalaa(){const el=$('qalaaStats');if(el)el.textContent=
  '— خلصت التحدي '+S.qalaa.done+' مرة'+(S.qalaa.best?' • أسرع وقت '+Math.round(S.qalaa.best)+' ثانية':'')+
  ' • ربحت منه '+S.qalaa.earned+' • زرت القلعة '+S.qalaa.visits+' مرة'}
-function buildQalaa(){
+function buildQalaaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),qalaaMat(0x57534e,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,QALAA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),qalaaMat(0x4d7c0f,.98));
@@ -12762,6 +12858,8 @@ function buildQalaa(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(QALAA.x-58.9,11.6,QALAA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildQalaaMid(){
  // keep: big stone hall east with blue roof + gold orb + emblem
  const kx=QALAA.x+14;
  box(30,17,34,qalaaMat(0xa8a29e,.98),kx,8.5,QALAA.z);
@@ -12799,6 +12897,8 @@ function buildQalaa(){
    const banner=box(.2,5,2.6,qalaaMat(i%2?0xf8fafc:0x2563eb,.85),
     kx-10+i*10,5.5,QALAA.z+wz+(wz<0?-1.1:1.1));
    qalaaAnim.push({flag:banner,ph:i+wz})}});
+}
+function buildQalaaYard(){
  // 4 knights with emblem shields guarding the bridge
  [[-32,-6],[-32,6],[-12,-8],[-12,8]].forEach((kp,i)=>{
   const g=new THREE.Group();
@@ -12904,7 +13004,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! القلعة كلها إلك يا عيسى',7500);return}
  if(qalaaJob.left<=0){qalaaJob=null;paintQalaaMeshes();
   msg('🏰 خلص وقت تحدي الدروع الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildQalaa);
+_deferBuild(buildQalaaCore);_deferBuild(buildQalaaMid);_deferBuild(buildQalaaYard); // step 473: qalaa core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== سيرك عيسى الكبير (grand circus + golden rings challenge) =====
 const SIRK={x:262,z:1908};
@@ -12916,7 +13016,7 @@ function sirkReward(left,total){return Math.round(4500+Math.max(0,left)*22+(tota
 function paintSirk(){const el=$('sirkStats');if(el)el.textContent=
  '— خلصت التحدي '+S.sirk.done+' مرة'+(S.sirk.best?' • أسرع وقت '+Math.round(S.sirk.best)+' ثانية':'')+
  ' • ربحت منه '+S.sirk.earned+' • زرت السيرك '+S.sirk.visits+' مرة'}
-function buildSirk(){
+function buildSirkCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),sirkMat(0x57534e,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SIRK.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),sirkMat(0xd6c48f,.98));
@@ -12948,6 +13048,8 @@ function buildSirk(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tentEmb.position.set(bx-19.6,7,SIRK.z);tentEmb.rotation.y=-Math.PI/2;scene.add(tentEmb);
  colliders.push({x:bx,z:SIRK.z,hw:19,hd:19});
+}
+function buildSirkActs(){
  // trapeze frame north-west with swinging bar
  const tx=SIRK.x-34,tz=SIRK.z-30;
  [[-7,-4],[7,-4],[-7,4],[7,4]].forEach(pp=>
@@ -13020,6 +13122,8 @@ function buildSirk(){
   new THREE.MeshBasicMaterial({map:signTex('🦁 أسد عيسى','#450a0a','#fde68a'),side:THREE.DoubleSide}));
  cageSign.position.set(lx,6.6,lz);cageSign.rotation.y=-Math.PI/2;scene.add(cageSign);
  colliders.push({x:lx,z:lz,hw:6.8,hd:4.8});
+}
+function buildSirkFair(){
  // 3 clowns waving near entrance
  [[-46,-12,0xdc2626],[-46,12,0x2563eb],[-38,0,0x16a34a]].forEach((cp,i)=>{
   const g=new THREE.Group();
@@ -13113,7 +13217,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! السيرك كله بيصفقلك يا عيسى',7500);return}
  if(sirkJob.left<=0){sirkJob=null;paintSirkMeshes();
   msg('🎪 خلص وقت تحدي الحلقات الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSirk);
+_deferBuild(buildSirkCore);_deferBuild(buildSirkActs);_deferBuild(buildSirkFair); // step 439: circus core/acts/fair are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== حديقة عيسى اليابانية (japanese garden + golden lanterns challenge) =====
 const YABAN={x:262,z:2008};
@@ -13125,7 +13229,7 @@ function yabanReward(left,total){return Math.round(4600+Math.max(0,left)*22+(tot
 function paintYaban(){const el=$('yabanStats');if(el)el.textContent=
  '— خلصت التحدي '+S.yaban.done+' مرة'+(S.yaban.best?' • أسرع وقت '+Math.round(S.yaban.best)+' ثانية':'')+
  ' • ربحت منه '+S.yaban.earned+' • زرت الحديقة '+S.yaban.visits+' مرة'}
-function buildYaban(){
+function buildYabanCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),yabanMat(0x57534e,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,YABAN.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),yabanMat(0x86b06a,.98));
@@ -13164,6 +13268,8 @@ function buildYaban(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  pEmb.position.set(px2-6.6,4.4,pz2);pEmb.rotation.y=-Math.PI/2;scene.add(pEmb);
  colliders.push({x:px2,z:pz2,hw:8.4,hd:8.4});
+}
+function buildYabanMid(){
  // koi pond south-east with circling koi + arched red bridge
  const kx=YABAN.x+18,kz=YABAN.z+34;
  const pond=new THREE.Mesh(new THREE.CircleGeometry(15,32),yabanMat(0x2e7fb8,.35));
@@ -13199,6 +13305,8 @@ function buildYaban(){
     new THREE.MeshBasicMaterial({color:0xfda4af,side:THREE.DoubleSide}));
    petal.position.set(tx,tz,0);scene.add(petal);
    yabanAnim.push({petal,tx,tz,ph:i*1.3+j*1.26})}});
+}
+function buildYabanYard(){
  // bamboo grove north-west
  for(let i=0;i<14;i++){const bx4=YABAN.x-44+(i%5)*2.4,bz4=YABAN.z-46+Math.floor(i/5)*2.6;
   cyl(.22,.26,11+(i%4),yabanMat(0x4d9b47,.9),bx4,5.5,bz4,scene,7);
@@ -13291,7 +13399,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! الحديقة كلها منوّرة فيك يا عيسى',7500);return}
  if(yabanJob.left<=0){yabanJob=null;paintYabanMeshes();
   msg('🏯 خلص وقت تحدي الفوانيس الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildYaban);
+_deferBuild(buildYabanCore);_deferBuild(buildYabanMid);_deferBuild(buildYabanYard); // step 477: Yaban core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الجليدية (ice city + golden snowflakes challenge) =====
 const JALID={x:262,z:2108};
@@ -13304,7 +13412,7 @@ function jalidReward(left,total){return Math.round(4700+Math.max(0,left)*22+(tot
 function paintJalid(){const el=$('jalidStats');if(el)el.textContent=
  '— خلصت التحدي '+S.jalid.done+' مرة'+(S.jalid.best?' • أسرع وقت '+Math.round(S.jalid.best)+' ثانية':'')+
  ' • ربحت منه '+S.jalid.earned+' • زرتها '+S.jalid.visits+' مرة'}
-function buildJalid(){
+function buildJalidCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),jalidMat(0x57534e,.98));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,JALID.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),jalidMat(0xe8f4fc,.96));
@@ -13346,6 +13454,8 @@ function buildJalid(){
   new THREE.MeshStandardMaterial({color:0x7dd3fc,roughness:.15,emissive:0x0369a1,emissiveIntensity:.9}));
  orb.position.set(px2,20.6,pz2);scene.add(orb);jalidAnim.push({orb});
  colliders.push({x:px2,z:pz2,hw:10.5,hd:9.5});
+}
+function buildJalidLake(){
  // frozen lake south-east with circling skaters
  const kx=JALID.x+16,kz=JALID.z+36;
  const lake=new THREE.Mesh(new THREE.CircleGeometry(16,36),jalidIce(0xcdeffd));
@@ -13390,6 +13500,8 @@ function buildJalid(){
   dome.position.set(ix,0,iz);scene.add(dome);
   box(3,2.6,3.4,jalidIce(0xbae6fd),ix-5.4,1.3,iz);
   colliders.push({x:ix,z:iz,hw:5.2,hd:5.2})});
+}
+function buildJalidYard(){
  // snow pines
  [[-48,44],[-24,-48],[2,52],[54,-40],[56,34],[-6,-14]].forEach(tp=>{
   const tx=JALID.x+tp[0],tz=JALID.z+tp[1];
@@ -13478,7 +13590,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! مدينة الجليد كلها بتلمع فيك يا عيسى',7500);return}
  if(jalidJob.left<=0){jalidJob=null;paintJalidMeshes();
   msg('🧊 خلص وقت تحدي الندف الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildJalid);
+_deferBuild(buildJalidCore);_deferBuild(buildJalidLake);_deferBuild(buildJalidYard); // step 458: ice-city core/lake/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الروبوتية (robot city + golden gears challenge) =====
 const ROBOT={x:262,z:2208};
@@ -13523,7 +13635,7 @@ function makeRobot(x,z,bodyColor,scale){
  robotAnim.push({bot:g,arms,ph:x*.07+z*.03,antBall});
  colliders.push({x:x,z:z,hw:1.5*scale,hd:1.3*scale});
  return g}
-function buildRobot(){
+function buildRobotCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),robotMat(0x475569,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,ROBOT.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),robotMat(0x334155,.92));
@@ -13563,6 +13675,8 @@ function buildRobot(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx-6.4,17,tz);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx,z:tz,hw:7.2,hd:7.2});
+}
+function buildRobotFactory(){
  // robot factory south-east: hall + chimneys + conveyor with robot parts
  const fx=ROBOT.x+22,fz=ROBOT.z+36;
  box(30,10,18,robotMat(0xe2e8f0,.6),fx,5,fz);
@@ -13600,6 +13714,8 @@ function buildRobot(){
  const worker=makeRobot(ROBOT.x-8,ROBOT.z,0x0891b2,1);
  colliders.pop();
  robotAnim.push({worker,cx:ROBOT.x-8,cz:ROBOT.z});
+}
+function buildRobotYard(){
  // solar panels north-west
  [[-42,-34],[-30,-42],[-46,-16]].forEach(sp=>{
   const sx=ROBOT.x+sp[0],sz=ROBOT.z+sp[1];
@@ -13702,7 +13818,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! الروبوتات كلها بتصفّقلك يا عيسى',7500);return}
  if(robotJob.left<=0){robotJob=null;paintRobotMeshes();
   msg('🤖 خلص وقت تحدي التروس الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildRobot);
+_deferBuild(buildRobotCore);_deferBuild(buildRobotFactory);_deferBuild(buildRobotYard); // step 456: robot-city core/factory/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الحلوى (candy city + golden candies challenge) =====
 const HALWA={x:262,z:2308};
@@ -13899,7 +14015,7 @@ function makeCactus(x,z,scale){
  cowboyAnim.push({cactus:g,ph:x*.07+z*.03});
  colliders.push({x:x,z:z,hw:1.2*scale,hd:1.2*scale});
  return g}
-function buildCowboy(){
+function buildCowboyCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),cowboyMat(0xa16207,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,COWBOY.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),cowboyMat(0xd6a35c,.95));
@@ -13943,6 +14059,8 @@ function buildCowboy(){
  const sEmb=new THREE.Mesh(new THREE.CircleGeometry(2.4,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  sEmb.position.set(COWBOY.x+26.6,10.6,COWBOY.z+4);sEmb.rotation.y=-Math.PI/2;scene.add(sEmb);
+}
+function buildCowboyMid(){
  // water tower north-east: legs + tank + cone roof + emblem
  const wx=COWBOY.x+8,wz=COWBOY.z-46;
  [[-3,-3],[3,-3],[-3,3],[3,3]].forEach(l=>{
@@ -13972,6 +14090,8 @@ function buildCowboy(){
   const band=new THREE.Mesh(new THREE.TorusGeometry(1.12,.12,8,20),cowboyMat(0x374151,.5));
   band.rotation.x=Math.PI/2;band.position.set(gx+br[0],1.3,gz+br[1]);scene.add(band)});
  colliders.push({x:gx,z:gz,hw:5.4,hd:3.4});
+}
+function buildCowboyYard(){
  // hitching rail with 2 horses north-west (bobbing heads)
  const hx=COWBOY.x-38,hz=COWBOY.z-34;
  [-7,7].forEach(dx=>box(.7,2.4,.7,cowboyMat(0x713f12,.9),hx+dx,1.2,hz));
@@ -14070,7 +14190,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت شريف مدينة عيسى الغربية يا نجم',7500);return}
  if(cowboyJob.left<=0){cowboyJob=null;paintCowboyMeshes();
   msg('🤠 خلص وقت تحدي نجوم الشريف يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildCowboy);
+_deferBuild(buildCowboyCore);_deferBuild(buildCowboyMid);_deferBuild(buildCowboyYard); // step 466: cowboy core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== ميناء عيسى القراصنة (pirate port + golden coins challenge) =====
 const PIRATE={x:262,z:2508};
@@ -14097,7 +14217,7 @@ function makeParrot(x,y,z,bodyC,wingC){
  g.position.set(x,y,z);scene.add(g);
  pirateAnim.push({parrot:g,ph:x*.13+z*.05,baseY:y});
  return g}
-function buildPirate(){
+function buildPirateCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),pirateMat(0x78716c,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,PIRATE.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),pirateMat(0xe7d8b0,.95));
@@ -14128,6 +14248,8 @@ function buildPirate(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(PIRATE.x-59.3,15.8,PIRATE.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
  makeParrot(PIRATE.x-58,14.6,PIRATE.z-9.5,0x16a34a,0xdc2626);
+}
+function buildPirateMid(){
  // pirate ship east on the water: hull + deck + 2 masts + white sails + flag
  const ship=new THREE.Group();
  const hull=box(30,5,9,pirateMat(0x713f12,.85),0,2.5,0,ship);
@@ -14161,6 +14283,8 @@ function buildPirate(){
   goldPile.scale.y=.45;goldPile.position.set(cx,2.1,cz);scene.add(goldPile);
   const lock=box(.8,1,.3,pirateMat(0xf59e0b,.35),cx,1.5,cz+1.6);
   colliders.push({x:cx,z:cz,hw:2.6,hd:2})});
+}
+function buildPirateYard(){
  // cannons pointing east + cannonballs
  [[18,-34],[18,26]].forEach(cp=>{
   const cx=PIRATE.x+cp[0],cz=PIRATE.z+cp[1];
@@ -14256,7 +14380,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت قبطان ميناء عيسى القراصنة يا نجم',7500);return}
  if(pirateJob.left<=0){pirateJob=null;paintPirateMeshes();
   msg('🏴‍☠️ خلص وقت تحدي العملات الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildPirate);
+_deferBuild(buildPirateCore);_deferBuild(buildPirateMid);_deferBuild(buildPirateYard); // step 475: pirate core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى السحرية (magic city + golden magic wands challenge) =====
 const MAGIC={x:262,z:2608};
@@ -14288,7 +14412,7 @@ function makeWizard(x,z,robeC,hatC){
  magicAnim.push({wizard:g,arm,tip,ph:x*.11+z*.07});
  colliders.push({x,z,hw:1.2,hd:1.2});
  return g}
-function buildMagic(){
+function buildMagicCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),magicMat(0x6b5b95,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,MAGIC.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),magicMat(0x4c3a7a,.95));
@@ -14313,6 +14437,8 @@ function buildMagic(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(MAGIC.x-59.2,16.4,MAGIC.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildMagicMid(){
  // wizard tower east: stone cylinder + blue cone roof + glowing windows + orb
  const tx=MAGIC.x+34,tz=MAGIC.z-6;
  cyl(9,11,30,magicMat(0x8b7fb8,.9),tx,15,tz,scene,24);
@@ -14347,6 +14473,8 @@ function buildMagic(){
  rune.rotation.x=Math.PI/2;rune.position.set(bx,5.2,bz);scene.add(rune);
  magicAnim.push({rune,baseY:5.2});
  colliders.push({x:bx,z:bz,hw:5.4,hd:4});
+}
+function buildMagicYard(){
  // bubbling potion cauldron
  const cx=MAGIC.x+2,cz=MAGIC.z+34;
  const pot=new THREE.Mesh(new THREE.SphereGeometry(3.4,20,14),magicMat(0x1f2937,.45));
@@ -14450,7 +14578,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت ساحر مدينة عيسى السحرية يا نجم',7500);return}
  if(magicJob.left<=0){magicJob=null;paintMagicMeshes();
   msg('🪄 خلص وقت تحدي العصي السحرية الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildMagic);
+_deferBuild(buildMagicCore);_deferBuild(buildMagicMid);_deferBuild(buildMagicYard); // step 471: magic core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الموسيقية (music city + golden music notes challenge) =====
 const MUSIQ={x:262,z:2708};
@@ -14483,7 +14611,7 @@ function makeMusician(x,z,shirtC,instC){
  musiqAnim.push({musician:g,arm,ph:x*.13+z*.05});
  colliders.push({x,z,hw:1.2,hd:1.2});
  return g}
-function buildMusiq(){
+function buildMusiqCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),musiqMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,MUSIQ.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),musiqMat(0x1e293b,.95));
@@ -14526,6 +14654,8 @@ function buildMusiq(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  gEmb.position.set(gx-3.7,6.5,gz);gEmb.rotation.y=-Math.PI/2;scene.add(gEmb);
  colliders.push({x:gx,z:gz,hw:5,hd:8.5});
+}
+function buildMusiqStage(){
  // grand piano stage north: body, lid, white/black keys, legs, bench
  const px2=MUSIQ.x-6,pz2=MUSIQ.z+42;
  box(24,1.4,16,musiqMat(0x7c3aed,.85),px2,.7,pz2);
@@ -14553,6 +14683,8 @@ function buildMusiq(){
   cym.position.set(dx+cy[0],10.4,dz2);scene.add(cym);
   musiqAnim.push({cymbal:cym,ph:cy[0]})});
  colliders.push({x:dx,z:dz2,hw:6,hd:4.5});
+}
+function buildMusiqYard(){
  // rotating vinyl records + floating colored notes
  [[-38,-34,0x111827],[-2,-46,0x1e3a8a],[18,44,0x831843]].forEach((vp,vi)=>{
   cyl(.4,.4,6,musiqMat(0x475569,.6),MUSIQ.x+vp[0],3,MUSIQ.z+vp[1],scene,10);
@@ -14651,7 +14783,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الموسيقية يا عيسى',7500);return}
  if(musiqJob.left<=0){musiqJob=null;paintMusiqMeshes();
   msg('🎵 خلص وقت تحدي نغمات عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildMusiq);
+_deferBuild(buildMusiqCore);_deferBuild(buildMusiqStage);_deferBuild(buildMusiqYard); // step 457: music-city core/stage/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الفضائية (space city + golden rockets challenge) =====
 const ORBITA={x:262,z:2808};
@@ -14694,7 +14826,7 @@ function makeAstronaut(x,z,stripeC){
  orbitaAnim.push({astro:g,arm,ph:x*.11+z*.07});
  colliders.push({x,z,hw:1.3,hd:1.3});
  return g}
-function buildOrbita(){
+function buildOrbitaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),orbitaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,ORBITA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),orbitaMat(0x111827,.95));
@@ -14724,6 +14856,8 @@ function buildOrbita(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(ORBITA.x-59.2,19.6,ORBITA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildOrbitaMid(){
  // giant rocket east on launch pad, emblem on body, animated flame
  const rx=ORBITA.x+36,rz=ORBITA.z-6;
  const pad=cyl(11,12,1.2,orbitaMat(0x374151,.9),rx,.6,rz,scene,28);
@@ -14760,6 +14894,8 @@ function buildOrbita(){
   new THREE.MeshBasicMaterial({map:emblemTex(),side:THREE.DoubleSide}));
  flag.position.set(plx-7.2,5,plz+4);scene.add(flag);
  colliders.push({x:plx,z:plz,hw:2,hd:2});
+}
+function buildOrbitaYard(){
  // hovering UFO south with pulsing lights
  const ufo=new THREE.Group();
  const disc=cyl(3.2,7.5,2.2,orbitaMat(0x9ca3af,.3),0,0,0,ufo,30);
@@ -14858,7 +14994,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت رائد مدينة عيسى الفضائية يا عيسى',7500);return}
  if(orbitaJob.left<=0){orbitaJob=null;paintOrbitaMeshes();
   msg('🚀 خلص وقت تحدي صواريخ عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildOrbita);
+_deferBuild(buildOrbitaCore);_deferBuild(buildOrbitaMid);_deferBuild(buildOrbitaYard); // step 474: orbita core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الفرعونية (pharaonic city + golden scarabs challenge) =====
 const PHARA={x:262,z:2908};
@@ -14906,7 +15042,7 @@ function makePalm(x,z,h){
  pharaAnim.push({palm:g,ph:x*.09+z*.06});
  colliders.push({x,z,hw:.9,hd:.9});
  return g}
-function buildPhara(){
+function buildPharaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),pharaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,PHARA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),pharaMat(0xe7c98a,.98));
@@ -14946,6 +15082,8 @@ function buildPhara(){
  const pEmb=new THREE.Mesh(new THREE.CircleGeometry(3.2,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  pEmb.position.set(PHARA.x+19.5,13,PHARA.z-16);pEmb.rotation.y=-Math.PI/2;pEmb.rotation.x=-.35;scene.add(pEmb);
+}
+function buildPharaMid(){
  // sphinx south of plaza with emblem on chest
  const spx=PHARA.x-2,spz=PHARA.z-38;
  const stone=pharaMat(0xd6b26e,.95);
@@ -14988,6 +15126,8 @@ function buildPhara(){
    new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:1.3,roughness:.4}));
   flame.position.set(tc[0],5.6,tc[1]);scene.add(flame);
   pharaAnim.push({flame,ph:tc[1]*.13})});
+}
+function buildPharaYard(){
  // blue pool + palms
  const pool=new THREE.Mesh(new THREE.CircleGeometry(9,32),
   new THREE.MeshStandardMaterial({color:0x0ea5e9,roughness:.15,metalness:.35,transparent:true,opacity:.88}));
@@ -15058,7 +15198,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت ملك مدينة عيسى الفرعونية يا عيسى',7500);return}
  if(pharaJob.left<=0){pharaJob=null;paintPharaMeshes();
   msg('🏺 خلص وقت تحدي جعارين عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildPhara);
+_deferBuild(buildPharaCore);_deferBuild(buildPharaMid);_deferBuild(buildPharaYard); // step 478: Phara core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الأولمبية (greek olympic city + golden laurel crowns challenge) =====
 const OLYM={x:262,z:3008};
@@ -15103,7 +15243,7 @@ function makeOlive(x,z,h){
  olymAnim.push({olive:g,ph:x*.08+z*.05});
  colliders.push({x,z,hw:1,hd:1});
  return g}
-function buildOlym(){
+function buildOlymCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),olymMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,OLYM.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),olymMat(0xd6d3cd,.98));
@@ -15132,6 +15272,8 @@ function buildOlym(){
   new THREE.MeshStandardMaterial({color:0xf97316,emissive:0xea580c,emissiveIntensity:1.4,roughness:.4}));
  flame.position.set(OLYM.x-58,21.2,OLYM.z);scene.add(flame);
  olymAnim.push({flame,ph:0});
+}
+function buildOlymMid(){
  // temple north: stepped base + marble columns + pediment + emblem
  const tx=OLYM.x-2,tz=OLYM.z+42;
  box(36,1,17,olymMat(0xd6d3d1,.9),tx,.5,tz);
@@ -15180,6 +15322,9 @@ function buildOlym(){
    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.85}));
   cloud.position.set(OLYM.x+cl[0],30,OLYM.z+cl[1]);cloud.scale.y=.45;scene.add(cloud);
   olymAnim.push({cloud,ph:cl[0]*.1})});
+}
+function buildOlymYard(){
+ const marble=olymMat(0xf5f5f4,.6); // step 469: marble redeclared for fountain column
  // amphora jars + fountain + olive trees
  [[-34,-18,3.2],[-34,18,3.2],[-22,-30,2.4],[-22,30,2.4]].forEach(jr=>{
   const jx=OLYM.x+jr[0],jz=OLYM.z+jr[1];
@@ -15263,7 +15408,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت بطل مدينة عيسى الأولمبية يا عيسى',7500);return}
  if(olymJob.left<=0){olymJob=null;paintOlymMeshes();
   msg('🏛️ خلص وقت تحدي أكاليل عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildOlym);
+_deferBuild(buildOlymCore);_deferBuild(buildOlymMid);_deferBuild(buildOlymYard); // step 469: olympic core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى اليابانية (japanese city + golden lanterns challenge) =====
 const JAPAN={x:262,z:3108};
@@ -15519,7 +15664,7 @@ function makePanda(x,z,ph){
  chinaAnim.push({panda:g,ph:ph||0,baseY:0});
  colliders.push({x,z,hw:1.6,hd:1.6});
  return g}
-function buildChina(){
+function buildChinaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),chinaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,CHINA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),chinaMat(0x86b06a,.98));
@@ -15547,6 +15692,8 @@ function buildChina(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(CHINA.x-59.4,18.6,CHINA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildChinaMid(){
  // great wall north: long wall + crenellations + 3 watchtowers
  const wz=CHINA.z+46,stone=chinaMat(0xa8a29e,.95);
  box(96,7,5,stone,CHINA.x,3.5,wz);
@@ -15597,6 +15744,9 @@ function buildChina(){
  const dSign=new THREE.Mesh(new THREE.PlaneGeometry(15,2.1),
   new THREE.MeshBasicMaterial({map:signTex('🐉 تنين عيسى الذهبي','#7f1d1d','#fef3c7'),side:THREE.DoubleSide}));
  dSign.position.set(CHINA.x+13,3.4,CHINA.z-6);dSign.rotation.y=-Math.PI/2;scene.add(dSign);
+}
+function buildChinaYard(){
+ const red=chinaMat(0xb91c1c,.7); // step 467: gate palette redeclared for stall roofs
  // panda garden south-west + bamboo
  makePanda(CHINA.x-30,CHINA.z-34,0);
  makePanda(CHINA.x-18,CHINA.z-42,2.1);
@@ -15684,7 +15834,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الصينية يا عيسى',7500);return}
  if(chinaJob.left<=0){chinaJob=null;paintChinaMeshes();
   msg('🐉 خلص وقت تحدي لآلئ التنين الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildChina);
+_deferBuild(buildChinaCore);_deferBuild(buildChinaMid);_deferBuild(buildChinaYard); // step 467: china core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الهندية (indian city + golden diya lamps challenge) =====
 const INDIA={x:262,z:3308};
@@ -15745,7 +15895,7 @@ function makeElephant(x,z,ph){
  indiaAnim.push({elephant:g,trunk,ph:ph||0});
  colliders.push({x,z,hw:3.2,hd:4.2});
  return g}
-function buildIndia(){
+function buildIndiaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),indiaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,INDIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),indiaMat(0x9dbb63,.98));
@@ -15775,6 +15925,9 @@ function buildIndia(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.6,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(INDIA.x-59.6,16.8,INDIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildIndiaMid(){
+ const cream=indiaMat(0xfff7ed,.85),blue=indiaMat(0x1e40af,.6); // step 470: palette redeclared for palace/pool
  // white palace east: platform, walls, big central dome, 4 minarets, emblem
  const px=INDIA.x+30,pz=INDIA.z;
  box(38,1.6,38,cream,px,.8,pz);
@@ -15810,6 +15963,9 @@ function buildIndia(){
   const pad=new THREE.Mesh(new THREE.CircleGeometry(1.05,14),indiaMat(0x16a34a,.9));
   pad.rotation.x=-Math.PI/2;pad.position.set(lx,.12,lz);scene.add(pad);
   indiaAnim.push({lotus,ph:i*.7})}
+}
+function buildIndiaYard(){
+ const pink=indiaMat(0xdb2777,.7),cream=indiaMat(0xfff7ed,.85); // step 470: palette redeclared for stalls
  // decorated elephant south + peacock north
  makeElephant(INDIA.x-26,INDIA.z-38,.6);
  const eSign=new THREE.Mesh(new THREE.PlaneGeometry(14,2),
@@ -15909,7 +16065,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الهندية يا عيسى',7500);return}
  if(indiaJob.left<=0){indiaJob=null;paintIndiaMeshes();
   msg('🪔 خلص وقت تحدي مصابيح عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildIndia);
+_deferBuild(buildIndiaCore);_deferBuild(buildIndiaMid);_deferBuild(buildIndiaYard); // step 470: india core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى المغربية (moroccan city + golden teapots challenge) =====
 const MOROCCO={x:262,z:3408};
@@ -16310,7 +16466,7 @@ function makeFlamencoFan(scale){
  pivot.position.y=1.1;g.add(pivot);
  cyl(.12,.12,1.1,gold,0,.5,0,g,8);
  g.scale.setScalar(scale||1);return g}
-function buildSpain(){
+function buildSpainCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),spainMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SPAIN.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),spainMat(0xf3e2c7,.98));
@@ -16357,6 +16513,9 @@ function buildSpain(){
   new THREE.MeshBasicMaterial({map:signTex('🗼 برج عيسى','#7f1d1d','#fef9c3'),side:THREE.DoubleSide}));
  tSign.position.set(tx-6,2.6,tz);tSign.rotation.y=-Math.PI/2;scene.add(tSign);
  colliders.push({x:tx,z:tz,hw:6,hd:6});
+}
+function buildSpainPalace(){
+ const red=spainMat(0xb91c1c,.7);
  // andalusian palace SE: walls + courtyard fountain + blue tiles
  const px3=SPAIN.x+26,pz3=SPAIN.z-34;
  box(30,9,4,spainMat(0xf5ead2,.9),px3,4.5,pz3+11);
@@ -16404,6 +16563,9 @@ function buildSpain(){
   const a=i/14*Math.PI*2;
   if(Math.abs(a-Math.PI*1.5)<.35)continue;
   colliders.push({x:ax+Math.cos(a)*17,z:az+Math.sin(a)*17,hw:2,hd:2})}
+}
+function buildSpainStalls(){
+ const red=spainMat(0xb91c1c,.7),white=spainMat(0xffffff,.85);
  // spanish stalls + orange trees + lamps
  [['🥘 بايلا عيسى',-24,-58],['🍩 تشوروس عيسى',14,58],['🫒 زيتون عيسى',-42,26]].forEach(st=>{
   const stx=SPAIN.x+st[1],stz=SPAIN.z+st[2];
@@ -16483,7 +16645,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الإسبانية يا عيسى',7500);return}
  if(spainJob.left<=0){spainJob=null;paintSpainMeshes();
   msg('🪭 خلص وقت تحدي مراوح عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSpain);
+_deferBuild(buildSpainCore);_deferBuild(buildSpainPalace);_deferBuild(buildSpainStalls); // step 454: Spain core/palace/stalls are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الفرنسية (french city + golden croissants challenge) =====
 const FRANCE={x:262,z:3708};
@@ -16684,7 +16846,7 @@ function makePizza(scale){
   new THREE.MeshBasicMaterial({color:0x16a34a}));
  basil.position.set(0,2.6,0);g.add(basil);
  g.scale.setScalar(scale||1);return g}
-function buildItaly(){
+function buildItalyCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),italyMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,ITALY.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),italyMat(0xf3ead8,.98));
@@ -16730,6 +16892,9 @@ function buildItaly(){
   new THREE.MeshBasicMaterial({map:signTex('🗼 برج عيسى المائل','#14532d','#f0fdf4'),side:THREE.DoubleSide}));
  tSign.position.set(tx-8,2.6,tz);tSign.rotation.y=-Math.PI/2;scene.add(tSign);
  colliders.push({x:tx,z:tz,hw:5.4,hd:5.4});
+}
+function buildItalyMid(){
+ const white=italyMat(0xffffff,.85),red=italyMat(0xdc2626,.7);
  // colosseum NE: elliptical ring of arched tiers, sand arena inside
  const cx=ITALY.x+30,cz=ITALY.z+34,stone=italyMat(0xe3d3ae,.92);
  for(let tier=0;tier<3;tier++){
@@ -16767,6 +16932,9 @@ function buildItaly(){
  const gSign=new THREE.Mesh(new THREE.PlaneGeometry(17,2.2),
   new THREE.MeshBasicMaterial({map:signTex('🚣 قناة عيسى والجندول','#14532d','#f0fdf4'),side:THREE.DoubleSide}));
  gSign.position.set(ITALY.x-4,2.6,ITALY.z-40.5);gSign.rotation.y=Math.PI;scene.add(gSign);
+}
+function buildItalyYard(){
+ const white=italyMat(0xffffff,.85),red=italyMat(0xdc2626,.7);
  // stalls + cypress trees + lamps
  [['🍕 بيتزا عيسى',-24,58],['🍝 باستا عيسى',14,-58],['🍦 جيلاتو عيسى',-42,-26]].forEach(st=>{
   const stx=ITALY.x+st[1],stz=ITALY.z+st[2];
@@ -16843,7 +17011,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الإيطالية يا عيسى',7500);return}
  if(italyJob.left<=0){italyJob=null;paintItalyMeshes();
   msg('🍕 خلص وقت تحدي بيتزا عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildItaly);
+_deferBuild(buildItalyCore);_deferBuild(buildItalyMid);_deferBuild(buildItalyYard); // step 472: italy core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى اليونانية (greek city + golden olive jars challenge) =====
 const GREECE={x:262,z:3908};
@@ -17713,7 +17881,7 @@ function makeNata(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildPortugal(){
+function buildPortugalCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),portugalMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,PORTUGAL.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),portugalMat(0xd9b380,.98));
@@ -17764,6 +17932,9 @@ function buildPortugal(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildPortugalMid(){
+ const red=portugalMat(0xdc2626,.7),white=portugalMat(0xfdf6ec,.85),terra=portugalMat(0xb45309,.92),sand=portugalMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=PORTUGAL.x-8,fz=PORTUGAL.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -17788,6 +17959,9 @@ function buildPortugal(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildPortugalYard(){
+ const red=portugalMat(0xdc2626,.7),white=portugalMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=PORTUGAL.x+pp[0],oz=PORTUGAL.z+pp[1];
@@ -17866,7 +18040,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى البرتغالية يا عيسى',7500);return}
  if(portugalJob.left<=0){portugalJob=null;paintPortugalMeshes();
   msg('🧁 خلص وقت تحدي ناتا عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildPortugal);
+_deferBuild(buildPortugalCore);_deferBuild(buildPortugalMid);_deferBuild(buildPortugalYard); // step 479: Portugal core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى البلجيكية (belgium city + golden nata challenge) =====
 const BELGIUM={x:262,z:4608};
@@ -17894,7 +18068,7 @@ function makeWaffle(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildBelgium(){
+function buildBelgiumCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),belgiumMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,BELGIUM.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),belgiumMat(0xd9b380,.98));
@@ -17923,6 +18097,10 @@ function buildBelgium(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(BELGIUM.x-60.2,14.5,BELGIUM.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildBelgiumMid(){
+ const red=belgiumMat(0xdc2626,.7),yellow=belgiumMat(0xfacc15,.7),white=belgiumMat(0xfdf6ec,.85),terra=belgiumMat(0xb45309,.92),sand=belgiumMat(0xe3c493,.92);
+
  // four tall towers east + beacon
  const tx2=BELGIUM.x+42,tz2=BELGIUM.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -17969,6 +18147,10 @@ function buildBelgium(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildBelgiumYard(){
+ const red=belgiumMat(0xdc2626,.7),yellow=belgiumMat(0xfacc15,.7),white=belgiumMat(0xfdf6ec,.85),terra=belgiumMat(0xb45309,.92),sand=belgiumMat(0xe3c493,.92);
+
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=BELGIUM.x+pp[0],oz=BELGIUM.z+pp[1];
@@ -18047,7 +18229,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى البلجيكية يا عيسى',7500);return}
  if(belgiumJob.left<=0){belgiumJob=null;paintBelgiumMeshes();
   msg('🧇 خلص وقت تحدي وافل عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildBelgium);
+_deferBuild(buildBelgiumCore);_deferBuild(buildBelgiumMid);_deferBuild(buildBelgiumYard); // step 481: Belgium core/mid/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الدنماركية (denmark city + golden pastry challenge) =====
 const DENMARK={x:262,z:4808};
@@ -18075,7 +18257,7 @@ function makePastry(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildDenmark(){
+function buildDenmarkCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),denmarkMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,DENMARK.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),denmarkMat(0xd9b380,.98));
@@ -18126,6 +18308,9 @@ function buildDenmark(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildDenmarkPlaza(){
+ const red=denmarkMat(0xdc2626,.7),white=denmarkMat(0xfdf6ec,.85),terra=denmarkMat(0xb45309,.92),sand=denmarkMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=DENMARK.x-8,fz=DENMARK.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -18165,6 +18350,9 @@ function buildDenmark(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildDenmarkYard(){
+ const red=denmarkMat(0xdc2626,.7),white=denmarkMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=DENMARK.x+pp[0],oz=DENMARK.z+pp[1];
@@ -18243,7 +18431,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الدنماركية يا عيسى',7500);return}
  if(denmarkJob.left<=0){denmarkJob=null;paintDenmarkMeshes();
   msg('🥐 خلص وقت تحدي معجنات عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildDenmark);
+_deferBuild(buildDenmarkCore);_deferBuild(buildDenmarkPlaza);_deferBuild(buildDenmarkYard); // step 462: denmark core/plaza/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى السويدية (sweden city + golden meatball challenge) =====
 const SWEDEN={x:262,z:5008};
@@ -18271,7 +18459,7 @@ function makeMeatball(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildSweden(){
+function buildSwedenCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),swedenMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SWEDEN.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),swedenMat(0xd9b380,.98));
@@ -18322,6 +18510,9 @@ function buildSweden(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildSwedenPlaza(){
+ const red=swedenMat(0x2563eb,.7),white=swedenMat(0xfdf6ec,.85),terra=swedenMat(0xb45309,.92),sand=swedenMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=SWEDEN.x-8,fz=SWEDEN.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -18361,6 +18552,9 @@ function buildSweden(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildSwedenYard(){
+ const red=swedenMat(0x2563eb,.7),white=swedenMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=SWEDEN.x+pp[0],oz=SWEDEN.z+pp[1];
@@ -18439,7 +18633,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى السويدية يا عيسى',7500);return}
  if(swedenJob.left<=0){swedenJob=null;paintSwedenMeshes();
   msg('🧆 خلص وقت تحدي كرات لحم عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSweden);
+_deferBuild(buildSwedenCore);_deferBuild(buildSwedenPlaza);_deferBuild(buildSwedenYard); // step 465: sweden core/plaza/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى النرويجية (norway city + golden salmon challenge) =====
 const NORWAY={x:262,z:5208};
@@ -18467,7 +18661,7 @@ function makeSalmon(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildNorway(){
+function buildNorwayCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),norwayMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,NORWAY.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),norwayMat(0xd9b380,.98));
@@ -18518,6 +18712,9 @@ function buildNorway(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildNorwayPlaza(){
+ const red=norwayMat(0x2563eb,.7),white=norwayMat(0xfdf6ec,.85),terra=norwayMat(0xb45309,.92),sand=norwayMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=NORWAY.x-8,fz=NORWAY.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -18557,6 +18754,9 @@ function buildNorway(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildNorwayYard(){
+ const red=norwayMat(0x2563eb,.7),white=norwayMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=NORWAY.x+pp[0],oz=NORWAY.z+pp[1];
@@ -18635,7 +18835,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى النرويجية يا عيسى',7500);return}
  if(norwayJob.left<=0){norwayJob=null;paintNorwayMeshes();
   msg('🐟 خلص وقت تحدي سمك عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildNorway);
+_deferBuild(buildNorwayCore);_deferBuild(buildNorwayPlaza);_deferBuild(buildNorwayYard); // step 464: norway core/plaza/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الفنلندية (finland city + golden reindeer challenge) =====
 const FINLAND={x:262,z:5408};
@@ -18663,7 +18863,7 @@ function makeReindeer(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildFinland(){
+function buildFinlandCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),finlandMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,FINLAND.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),finlandMat(0xd9b380,.98));
@@ -18714,6 +18914,9 @@ function buildFinland(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildFinlandPlaza(){
+ const red=finlandMat(0x2563eb,.7),white=finlandMat(0xfdf6ec,.85),terra=finlandMat(0xb45309,.92),sand=finlandMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=FINLAND.x-8,fz=FINLAND.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -18753,6 +18956,9 @@ function buildFinland(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildFinlandYard(){
+ const red=finlandMat(0x2563eb,.7),white=finlandMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=FINLAND.x+pp[0],oz=FINLAND.z+pp[1];
@@ -18831,7 +19037,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الفنلندية يا عيسى',7500);return}
  if(finlandJob.left<=0){finlandJob=null;paintFinlandMeshes();
   msg('🦌 خلص وقت تحدي غزال عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildFinland);
+_deferBuild(buildFinlandCore);_deferBuild(buildFinlandPlaza);_deferBuild(buildFinlandYard); // step 460: finland core/plaza/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الآيسلندية (iceland city + golden crystal challenge) =====
 const ICELAND={x:262,z:5608};
@@ -18859,7 +19065,7 @@ function makeCrystal(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildIceland(){
+function buildIcelandCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),icelandMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,ICELAND.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),icelandMat(0xd9b380,.98));
@@ -18910,6 +19116,9 @@ function buildIceland(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildIcelandPlaza(){
+ const red=icelandMat(0x2563eb,.7),white=icelandMat(0xfdf6ec,.85),terra=icelandMat(0xb45309,.92),sand=icelandMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=ICELAND.x-8,fz=ICELAND.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -18949,6 +19158,9 @@ function buildIceland(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildIcelandYard(){
+ const red=icelandMat(0x2563eb,.7),white=icelandMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=ICELAND.x+pp[0],oz=ICELAND.z+pp[1];
@@ -19027,7 +19239,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الآيسلندية يا عيسى',7500);return}
  if(icelandJob.left<=0){icelandJob=null;paintIcelandMeshes();
   msg('💎 خلص وقت تحدي كريستال عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildIceland);
+_deferBuild(buildIcelandCore);_deferBuild(buildIcelandPlaza);_deferBuild(buildIcelandYard); // step 461: iceland core/plaza/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الإيرلندية (ireland city + golden clover challenge) =====
 const IRELAND={x:262,z:5808};
@@ -19055,7 +19267,7 @@ function makeClover(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildIreland(){
+function buildIrelandCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),irelandMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,IRELAND.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),irelandMat(0xd9b380,.98));
@@ -19106,6 +19318,9 @@ function buildIreland(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildIrelandPlaza(){
+ const red=irelandMat(0x16a34a,.7),white=irelandMat(0xfdf6ec,.85),terra=irelandMat(0xb45309,.92),sand=irelandMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=IRELAND.x-8,fz=IRELAND.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -19145,6 +19360,9 @@ function buildIreland(){
    win.position.set(hx+dx,3.4,hz-4.6);scene.add(win)});
   box(2,3.4,.4,red,hx,1.7,hz-4.6);
   colliders.push({x:hx,z:hz,hw:5.8,hd:4.8})});
+}
+function buildIrelandYard(){
+ const red=irelandMat(0x16a34a,.7),white=irelandMat(0xfdf6ec,.85);
  // orange trees south + east edge
  [[-44,-56],[-30,-62],[-16,-56],[0,-62],[16,-56],[44,40],[52,22],[54,-44],[-52,52],[40,56]].forEach((pp,pi)=>{
   const ox=IRELAND.x+pp[0],oz=IRELAND.z+pp[1];
@@ -19223,7 +19441,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الإيرلندية يا عيسى',7500);return}
  if(irelandJob.left<=0){irelandJob=null;paintIrelandMeshes();
   msg('🍀 خلص وقت تحدي برسيم عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildIreland);
+_deferBuild(buildIrelandCore);_deferBuild(buildIrelandPlaza);_deferBuild(buildIrelandYard); // step 463: ireland core/plaza/yard are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى البريطانية (britain city + golden crown challenge) =====
 const BRITAIN={x:262,z:6008};
@@ -19253,7 +19471,7 @@ function makeCrown(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildBritain(){
+function buildBritainCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),britainMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,BRITAIN.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),britainMat(0xd9b380,.98));
@@ -19282,6 +19500,10 @@ function buildBritain(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(BRITAIN.x-60.2,14.5,BRITAIN.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildBritainTowers(){
+ const red=britainMat(0x1e40af,.7),yellow=britainMat(0xdc2626,.7),white=britainMat(0xfdf6ec,.85),
+  terra=britainMat(0xb45309,.92),sand=britainMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=BRITAIN.x+42,tz2=BRITAIN.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -19331,6 +19553,9 @@ function buildBritain(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildBritainTown(){
+ const red=britainMat(0x1e40af,.7),white=britainMat(0xfdf6ec,.85),terra=britainMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=BRITAIN.x+h[0],hz=BRITAIN.z+h[1];
@@ -19431,7 +19656,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى البريطانية يا عيسى',7500);return}
  if(britainJob.left<=0){britainJob=null;paintBritainMeshes();
   msg('👑 خلص وقت تحدي تيجان عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildBritain);
+_deferBuild(buildBritainCore);_deferBuild(buildBritainTowers);_deferBuild(buildBritainTown); // step 444: Britain core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى البولندية (poland city + golden pierogi challenge) =====
 const POLAND={x:262,z:6208};
@@ -19461,7 +19686,7 @@ function makePierogi(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,1.6,2.16);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildPoland(){
+function buildPolandCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),polandMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,POLAND.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),polandMat(0xd9b380,.98));
@@ -19490,6 +19715,10 @@ function buildPoland(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(POLAND.x-60.2,14.5,POLAND.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildPolandTowers(){
+ const red=polandMat(0xdc2626,.7),yellow=polandMat(0xdc2626,.7),white=polandMat(0xfdf6ec,.85),
+  terra=polandMat(0xb45309,.92),sand=polandMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=POLAND.x+42,tz2=POLAND.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -19539,6 +19768,9 @@ function buildPoland(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildPolandTown(){
+ const red=polandMat(0xdc2626,.7),white=polandMat(0xfdf6ec,.85),terra=polandMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=POLAND.x+h[0],hz=POLAND.z+h[1];
@@ -19639,7 +19871,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى البولندية يا عيسى',7500);return}
  if(polandJob.left<=0){polandJob=null;paintPolandMeshes();
   msg('🥟 خلص وقت تحدي فطائر عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildPoland);
+_deferBuild(buildPolandCore);_deferBuild(buildPolandTowers);_deferBuild(buildPolandTown); // step 451: Poland core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى التشيكية (czech city + golden clock challenge) =====
 const CZECH={x:262,z:6408};
@@ -19673,7 +19905,7 @@ function makeClock(scale){
  [-1,1].forEach(sx=>{const leg=new THREE.Mesh(new THREE.BoxGeometry(.28,1.1,.28),gold);
   leg.position.set(sx*1.25,.55,0);leg.rotation.z=sx*.25;g.add(leg)});
  g.scale.setScalar(scale||1);return g}
-function buildCzech(){
+function buildCzechCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),czechMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,CZECH.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),czechMat(0xd9b380,.98));
@@ -19724,6 +19956,10 @@ function buildCzech(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  tEmb.position.set(tx2-16.2,6,tz2);tEmb.rotation.y=-Math.PI/2;scene.add(tEmb);
  colliders.push({x:tx2,z:tz2,hw:16,hd:10});
+}
+function buildCzechPlaza(){
+ const red=czechMat(0xdc2626,.7),white=czechMat(0xfdf6ec,.85),
+  terra=czechMat(0xb45309,.92),sand=czechMat(0xe3c493,.92);
  // plaza fountain centre-west
  const fx=CZECH.x-8,fz=CZECH.z;
  cyl(4.6,5,.9,white,fx,.45,fz,scene,24);
@@ -19773,6 +20009,9 @@ function buildCzech(){
    const orng=new THREE.Mesh(new THREE.SphereGeometry(.34,8,7),czechMat(0xdc2626,.6));
    orng.position.set(ox+Math.cos(a)*2.5,4.1+(oi%3)*.5,oz+Math.sin(a)*2.5);scene.add(orng)}
   colliders.push({x:ox,z:oz,hw:1.1,hd:1.1})});
+}
+function buildCzechStalls(){
+ const red=czechMat(0xdc2626,.7),white=czechMat(0xfdf6ec,.85);
  // pastry / fish / coffee stalls + lamps
  [['🍰 كعك عيسى التشيكي',-24,-34],['🍲 شوربة عيسى التشيكية',-42,26],['🍬 حلويات عيسى التشيكية',14,-60]].forEach(st=>{
   const stx=CZECH.x+st[1],stz=CZECH.z+st[2];
@@ -19851,7 +20090,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى التشيكية يا عيسى',7500);return}
  if(czechJob.left<=0){czechJob=null;paintCzechMeshes();
   msg('🕰️ خلص وقت تحدي ساعات عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildCzech);
+_deferBuild(buildCzechCore);_deferBuild(buildCzechPlaza);_deferBuild(buildCzechStalls); // step 453: Czech core/plaza/stalls are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى السلوفاكية (slovak city + golden eagle challenge) =====
 const SLOVAK={x:262,z:6608};
@@ -19890,7 +20129,7 @@ function makeEagle(scale){
  const tail=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.35,.16),dark);
  tail.position.set(0,1.25,-.55);tail.rotation.x=.35;g.add(tail);
  g.scale.setScalar(scale||1);return g}
-function buildSlovak(){
+function buildSlovakCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),slovakMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SLOVAK.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),slovakMat(0xd9b380,.98));
@@ -19919,6 +20158,10 @@ function buildSlovak(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(SLOVAK.x-60.2,14.5,SLOVAK.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildSlovakTowers(){
+ const red=slovakMat(0xdc2626,.7),yellow=slovakMat(0x2563eb,.7),white=slovakMat(0xfdf6ec,.85),
+  terra=slovakMat(0xb45309,.92),sand=slovakMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=SLOVAK.x+42,tz2=SLOVAK.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -19968,6 +20211,9 @@ function buildSlovak(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildSlovakTown(){
+ const red=slovakMat(0xdc2626,.7),white=slovakMat(0xfdf6ec,.85),terra=slovakMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=SLOVAK.x+h[0],hz=SLOVAK.z+h[1];
@@ -20068,7 +20314,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى السلوفاكية يا عيسى',7500);return}
  if(slovakJob.left<=0){slovakJob=null;paintSlovakMeshes();
   msg('🦅 خلص وقت تحدي نسور عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSlovak);
+_deferBuild(buildSlovakCore);_deferBuild(buildSlovakTowers);_deferBuild(buildSlovakTown); // step 449: Slovak core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الهنغارية (hungary city + golden paprika challenge) =====
 const HUNGARY={x:262,z:6808};
@@ -20098,7 +20344,7 @@ function makePaprika(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,2.7,1.02);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildHungary(){
+function buildHungaryCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),hungaryMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,HUNGARY.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),hungaryMat(0xd9b380,.98));
@@ -20127,6 +20373,10 @@ function buildHungary(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(HUNGARY.x-60.2,14.5,HUNGARY.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildHungaryTowers(){
+ const red=hungaryMat(0xdc2626,.7),yellow=hungaryMat(0x16a34a,.7),white=hungaryMat(0xfdf6ec,.85),
+  terra=hungaryMat(0xb45309,.92),sand=hungaryMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=HUNGARY.x+42,tz2=HUNGARY.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -20176,6 +20426,9 @@ function buildHungary(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildHungaryTown(){
+ const red=hungaryMat(0xdc2626,.7),white=hungaryMat(0xfdf6ec,.85),terra=hungaryMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=HUNGARY.x+h[0],hz=HUNGARY.z+h[1];
@@ -20276,7 +20529,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الهنغارية يا عيسى',7500);return}
  if(hungaryJob.left<=0){hungaryJob=null;paintHungaryMeshes();
   msg('🌶️ خلص وقت تحدي فلفل عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildHungary);
+_deferBuild(buildHungaryCore);_deferBuild(buildHungaryTowers);_deferBuild(buildHungaryTown); // step 446: Hungary core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الرومانية (romania city + golden castle keys challenge) =====
 const ROMANIA={x:262,z:7008};
@@ -20304,7 +20557,7 @@ function makeCastleKey(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.3,.35);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildRomania(){
+function buildRomaniaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),romaniaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,ROMANIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),romaniaMat(0xd9b380,.98));
@@ -20333,6 +20586,10 @@ function buildRomania(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(ROMANIA.x-60.2,14.5,ROMANIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildRomaniaTowers(){
+ const red=romaniaMat(0xdc2626,.7),yellow=romaniaMat(0x16a34a,.7),white=romaniaMat(0xfdf6ec,.85),
+  terra=romaniaMat(0xb45309,.92),sand=romaniaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=ROMANIA.x+42,tz2=ROMANIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -20382,6 +20639,9 @@ function buildRomania(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildRomaniaTown(){
+ const red=romaniaMat(0xdc2626,.7),white=romaniaMat(0xfdf6ec,.85),terra=romaniaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=ROMANIA.x+h[0],hz=ROMANIA.z+h[1];
@@ -20482,7 +20742,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الرومانية يا عيسى',7500);return}
  if(romaniaJob.left<=0){romaniaJob=null;paintRomaniaMeshes();
   msg('🗝️ خلص وقت تحدي مفاتيح قلعة عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildRomania);
+_deferBuild(buildRomaniaCore);_deferBuild(buildRomaniaTowers);_deferBuild(buildRomaniaTown); // step 445: Romania core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى البلغارية (bulgaria city + golden roses challenge) =====
 const BULGARIA={x:262,z:7208};
@@ -20517,7 +20777,7 @@ function makeGoldenRose(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildBulgaria(){
+function buildBulgariaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),bulgariaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,BULGARIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),bulgariaMat(0xd9b380,.98));
@@ -20546,6 +20806,10 @@ function buildBulgaria(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(BULGARIA.x-60.2,14.5,BULGARIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildBulgariaTowers(){
+ const red=bulgariaMat(0xdc2626,.7),yellow=bulgariaMat(0x00966e,.7),white=bulgariaMat(0xfdf6ec,.85),
+  terra=bulgariaMat(0xb45309,.92),sand=bulgariaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=BULGARIA.x+42,tz2=BULGARIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -20595,6 +20859,9 @@ function buildBulgaria(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildBulgariaTown(){
+ const red=bulgariaMat(0xdc2626,.7),white=bulgariaMat(0xfdf6ec,.85),terra=bulgariaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=BULGARIA.x+h[0],hz=BULGARIA.z+h[1];
@@ -20695,7 +20962,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى البلغارية يا عيسى',7500);return}
  if(bulgariaJob.left<=0){bulgariaJob=null;paintBulgariaMeshes();
   msg('🌹 خلص وقت تحدي ورد عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildBulgaria);
+_deferBuild(buildBulgariaCore);_deferBuild(buildBulgariaTowers);_deferBuild(buildBulgariaTown); // step 442: Bulgaria core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الصربية (serbia city + golden plums challenge) =====
 const SERBIA={x:262,z:7408};
@@ -20730,7 +20997,7 @@ function makeGoldenPlum(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildSerbia(){
+function buildSerbiaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),serbiaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,SERBIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),serbiaMat(0xd9b380,.98));
@@ -20759,6 +21026,10 @@ function buildSerbia(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(SERBIA.x-60.2,14.5,SERBIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildSerbiaTowers(){
+ const red=serbiaMat(0xdc2626,.7),yellow=serbiaMat(0x1d4ed8,.7),white=serbiaMat(0xfdf6ec,.85),
+  terra=serbiaMat(0xb45309,.92),sand=serbiaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=SERBIA.x+42,tz2=SERBIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -20808,6 +21079,9 @@ function buildSerbia(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildSerbiaTown(){
+ const red=serbiaMat(0xdc2626,.7),white=serbiaMat(0xfdf6ec,.85),terra=serbiaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=SERBIA.x+h[0],hz=SERBIA.z+h[1];
@@ -20908,7 +21182,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الصربية يا عيسى',7500);return}
  if(serbiaJob.left<=0){serbiaJob=null;paintSerbiaMeshes();
   msg('🍑 خلص وقت تحدي برقوق عيسى الذهبي يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildSerbia);
+_deferBuild(buildSerbiaCore);_deferBuild(buildSerbiaTowers);_deferBuild(buildSerbiaTown); // step 448: Serbia core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الكرواتية (croatia city + golden plums challenge) =====
 const CROATIA={x:262,z:7608};
@@ -20943,7 +21217,7 @@ function makeGoldenShell(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildCroatia(){
+function buildCroatiaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),croatiaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,CROATIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),croatiaMat(0xd9b380,.98));
@@ -20972,6 +21246,10 @@ function buildCroatia(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(CROATIA.x-60.2,14.5,CROATIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildCroatiaTowers(){
+ const red=croatiaMat(0xdc2626,.7),yellow=croatiaMat(0x1d4ed8,.7),white=croatiaMat(0xfdf6ec,.85),
+  terra=croatiaMat(0xb45309,.92),sand=croatiaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=CROATIA.x+42,tz2=CROATIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -21021,6 +21299,9 @@ function buildCroatia(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildCroatiaTown(){
+ const red=croatiaMat(0xdc2626,.7),white=croatiaMat(0xfdf6ec,.85),terra=croatiaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=CROATIA.x+h[0],hz=CROATIA.z+h[1];
@@ -21121,7 +21402,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الكرواتية يا عيسى',7500);return}
  if(croatiaJob.left<=0){croatiaJob=null;paintCroatiaMeshes();
   msg('🐚 خلص وقت تحدي قواقع عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildCroatia);
+_deferBuild(buildCroatiaCore);_deferBuild(buildCroatiaTowers);_deferBuild(buildCroatiaTown); // step 443: Croatia core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى البوسنية (bosnia city + golden coffee cups challenge) =====
 const BOSNIA={x:262,z:7808};
@@ -21156,7 +21437,7 @@ function makeGoldenCoffee(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildBosnia(){
+function buildBosniaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),bosniaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,BOSNIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),bosniaMat(0xd9b380,.98));
@@ -21185,6 +21466,10 @@ function buildBosnia(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(BOSNIA.x-60.2,14.5,BOSNIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildBosniaTowers(){
+ const red=bosniaMat(0xdc2626,.7),yellow=bosniaMat(0x1d4ed8,.7),white=bosniaMat(0xfdf6ec,.85),
+  terra=bosniaMat(0xb45309,.92),sand=bosniaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=BOSNIA.x+42,tz2=BOSNIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -21234,6 +21519,9 @@ function buildBosnia(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildBosniaTown(){
+ const red=bosniaMat(0xdc2626,.7),white=bosniaMat(0xfdf6ec,.85),terra=bosniaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=BOSNIA.x+h[0],hz=BOSNIA.z+h[1];
@@ -21334,7 +21622,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى البوسنية يا عيسى',7500);return}
  if(bosniaJob.left<=0){bosniaJob=null;paintBosniaMeshes();
   msg('☕ خلص وقت تحدي فناجين قهوة عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildBosnia);
+_deferBuild(buildBosniaCore);_deferBuild(buildBosniaTowers);_deferBuild(buildBosniaTown); // step 450: Bosnia core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الجبل الأسود (montenegro city + golden stars challenge) =====
 const MONTENEGRO={x:262,z:8008};
@@ -21369,7 +21657,7 @@ function makeGoldenStar(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildMontenegro(){
+function buildMontenegroCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),montenegroMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,MONTENEGRO.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),montenegroMat(0xd9b380,.98));
@@ -21398,6 +21686,10 @@ function buildMontenegro(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(MONTENEGRO.x-60.2,14.5,MONTENEGRO.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildMontenegroTowers(){
+ const red=montenegroMat(0xdc2626,.7),yellow=montenegroMat(0x1d4ed8,.7),white=montenegroMat(0xfdf6ec,.85),
+  terra=montenegroMat(0xb45309,.92),sand=montenegroMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=MONTENEGRO.x+42,tz2=MONTENEGRO.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -21447,6 +21739,9 @@ function buildMontenegro(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildMontenegroTown(){
+ const red=montenegroMat(0xdc2626,.7),white=montenegroMat(0xfdf6ec,.85),terra=montenegroMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=MONTENEGRO.x+h[0],hz=MONTENEGRO.z+h[1];
@@ -21547,7 +21842,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نجم مدينة عيسى الجبل الأسود يا عيسى',7500);return}
  if(montenegroJob.left<=0){montenegroJob=null;paintMontenegroMeshes();
   msg('⭐ خلص وقت تحدي نجوم عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildMontenegro);
+_deferBuild(buildMontenegroCore);_deferBuild(buildMontenegroTowers);_deferBuild(buildMontenegroTown); // step 440: Montenegro core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى الألبانية (albania city + golden stars challenge) =====
 const ALBANIA={x:262,z:8208};
@@ -21582,7 +21877,7 @@ function makeGoldenEagle(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildAlbania(){
+function buildAlbaniaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),albaniaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,ALBANIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),albaniaMat(0xd9b380,.98));
@@ -21611,6 +21906,10 @@ function buildAlbania(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(ALBANIA.x-60.2,14.5,ALBANIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildAlbaniaTowers(){
+ const red=albaniaMat(0xdc2626,.7),yellow=albaniaMat(0x1d4ed8,.7),white=albaniaMat(0xfdf6ec,.85),
+  terra=albaniaMat(0xb45309,.92),sand=albaniaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=ALBANIA.x+42,tz2=ALBANIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -21660,6 +21959,9 @@ function buildAlbania(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildAlbaniaTown(){
+ const red=albaniaMat(0xdc2626,.7),white=albaniaMat(0xfdf6ec,.85),terra=albaniaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=ALBANIA.x+h[0],hz=ALBANIA.z+h[1];
@@ -21760,7 +22062,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت نسر مدينة عيسى الألبانية يا عيسى',7500);return}
  if(albaniaJob.left<=0){albaniaJob=null;paintAlbaniaMeshes();
   msg('🦅 خلص وقت تحدي نسور عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildAlbania);
+_deferBuild(buildAlbaniaCore);_deferBuild(buildAlbaniaTowers);_deferBuild(buildAlbaniaTown); // step 447: Albania core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 // ===== مدينة عيسى المقدونية (macedonia city + golden suns challenge) =====
 const MACEDONIA={x:262,z:8408};
@@ -21795,7 +22097,7 @@ function makeGoldenSun(scale){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(0,4.1,1.25);g.add(emb);
  g.scale.setScalar(scale||1);return g}
-function buildMacedonia(){
+function buildMacedoniaCore(){
  const conn=new THREE.Mesh(new THREE.PlaneGeometry(78,9),macedoniaMat(0x334155,.95));
  conn.rotation.x=-Math.PI/2;conn.position.set(224,.018,MACEDONIA.z);conn.receiveShadow=true;scene.add(conn);
  const ground=new THREE.Mesh(new THREE.CircleGeometry(66,44),macedoniaMat(0xd9b380,.98));
@@ -21824,6 +22126,10 @@ function buildMacedonia(){
  const emb=new THREE.Mesh(new THREE.CircleGeometry(2.8,28),
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  emb.position.set(MACEDONIA.x-60.2,14.5,MACEDONIA.z);emb.rotation.y=-Math.PI/2;scene.add(emb);
+}
+function buildMacedoniaTowers(){
+ const red=macedoniaMat(0xdc2626,.7),yellow=macedoniaMat(0x1d4ed8,.7),white=macedoniaMat(0xfdf6ec,.85),
+  terra=macedoniaMat(0xb45309,.92),sand=macedoniaMat(0xe3c493,.92);
  // four tall towers east + beacon
  const tx2=MACEDONIA.x+42,tz2=MACEDONIA.z-10;
  box(30,10,18,sand,tx2,5,tz2);
@@ -21873,6 +22179,9 @@ function buildMacedonia(){
   new THREE.MeshBasicMaterial({map:emblemTex(),transparent:true,side:THREE.DoubleSide}));
  mEmb.position.set(mx-.35,3.2,mz-1.15);mEmb.rotation.y=Math.PI;scene.add(mEmb);
  colliders.push({x:mx,z:mz,hw:2.2,hd:2.2});
+}
+function buildMacedoniaTown(){
+ const red=macedoniaMat(0xdc2626,.7),white=macedoniaMat(0xfdf6ec,.85),terra=macedoniaMat(0xb45309,.92);
  // white houses north: terracotta roofs, glowing windows
  [[-30,46],[-10,50],[10,46],[30,50]].forEach((h,hi)=>{
   const hx=MACEDONIA.x+h[0],hz=MACEDONIA.z+h[1];
@@ -21973,7 +22282,7 @@ setInterval(()=>{
    (total<=55?' + بونص الذهبية 🥇':'')+'! إنت شمس مدينة عيسى المقدونية يا عيسى',7500);return}
  if(macedoniaJob.left<=0){macedoniaJob=null;paintMacedoniaMeshes();
   msg('☀️ خلص وقت تحدي شموس عيسى الذهبية يا عيسى — جرّب مرة ثانية واجمعهم أسرع',6000)}},400);
-_deferBuild(buildMacedonia);
+_deferBuild(buildMacedoniaCore);_deferBuild(buildMacedoniaTowers);_deferBuild(buildMacedoniaTown); // step 441: Macedonia core/towers/town are three queue entries so the 12ms budget yields between them; same order/geometry
 
 function animate(){requestAnimationFrame(animate);
  if(IS_IOS&&!S.started){const _now=performance.now();if(_now-_menuT<100)return;_menuT=_now} // menu render throttle (step 360): iOS backdrop ~10fps until play, full rate after
@@ -22403,8 +22712,8 @@ function animate(){requestAnimationFrame(animate);
  if(S.started&&!S.drag&&speedKmh>138&&car.position.x>158&&car.position.x<193)offence('سرعة فوق حد الطريق السريع',1);
  if(trafficLight.state==='red'&&Math.abs(prevZ-12)>1&&Math.abs(car.position.z-12)<=1&&speedKmh>14)offence('قطعت الإشارة الحمرا',1);
  // police AI
- const pd2=police.position.distanceToSquared(car.position);
- if(S.chase){
+ const pd2=police?police.position.distanceToSquared(car.position):1e9; // step 417: police builds after first frame on iOS
+ if(police&&S.chase){
    const target=Math.atan2(car.position.x-police.position.x,car.position.z-police.position.z);
    if(police.userData.heading===undefined)police.userData.heading=Math.PI;
    let diff=target-police.userData.heading;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
@@ -22419,10 +22728,10 @@ function animate(){requestAnimationFrame(animate);
    S.fineCd-=dt;
    if(pd2<72.25&&speedKmh<7&&S.fineCd<=0){const fine=250*S.stars;S.money-=fine;S.chase=false;S.stars=0;S.fineCd=8;
      msg('🚔 وقّفتك الشرطة! مخالفة '+fine+' — انتبه يا بطل');moneyFmt()}
- }else{
+ }else if(police){
    police.position.x=lerp(police.position.x,-4.2,dt*.25);police.position.z=lerp(police.position.z,18,dt*.25);
  }
- const lb=police.userData.lightbar;
+ const lb=police?police.userData.lightbar:null;
  if(lb){const ph=Math.sin(t*11)>0;lb.userData.red.material.emissiveIntensity=S.chase?(ph?4:.2):0;
   lb.userData.blue.material.emissiveIntensity=S.chase?(ph?.2:4):0;
   lb.userData.pl.color.set(ph?0xff2233:0x2255ff);lb.userData.pl.intensity=S.chase?55:0}
@@ -22467,8 +22776,8 @@ function animate(){requestAnimationFrame(animate);
  // mission
  if(S.mission){S.mission.left-=dt;
    const foc2=S.walking?player.position:car.position;const d=Math.hypot(foc2.x-S.mission.target[0],foc2.z-S.mission.target[1]);
-   if(d<6){S.money+=S.mission.reward;msg('🏁 خلصت المهمة! +'+S.mission.reward+' 💰');S.mission=null;marker.visible=false;moneyFmt();gainXP(40)}
-   else if(S.mission.left<=0){msg('انتهى وقت المهمة، جرّب مرة ثانية');S.mission=null;marker.visible=false}
+   if(d<6){S.money+=S.mission.reward;msg('🏁 خلصت المهمة! +'+S.mission.reward+' 💰');S.mission=null;if(marker)marker.visible=false;moneyFmt();gainXP(40)}
+   else if(S.mission.left<=0){msg('انتهى وقت المهمة، جرّب مرة ثانية');S.mission=null;if(marker)marker.visible=false}
    else if(Math.floor(S.mission.left)!==S.mission._s){S.mission._s=Math.floor(S.mission.left);
      $('zone').textContent='المهمة: '+Math.ceil(S.mission.left)+' ث • '+Math.round(d)+'م'}}
  else if(!S.taxi&&!S.driftChal&&!S.race&&!S.school&&!S.drag&&!S.zoo&&!S.parkChal&&(_zoneT-=dt)<=0){_zoneT=.25;const _z=S.inside?('🏠 '+S.inside.name+' — '+interiorRoomName()):checkpoint&&car.position.distanceToSquared(checkpoint.g.position)<676?'حاجز شرطة 🚔':near2(car.position.x,car.position.z,ZOO.x,ZOO.z,2116)?'🦁 حديقة حيوانات عيسى':near2(car.position.x,car.position.z,CINEMA.x,CINEMA.z,1936)?'🎬 سينما عيسى للسيارات':near2(car.position.x,car.position.z,STADIUM.x,STADIUM.z,1764)?'⚽ ملعب عيسى':near2(car.position.x,car.position.z,PSTATION.x,PSTATION.z,900)?'👮 مركز شرطة عيسى':near2(car.position.x,car.position.z,REST.x,REST.z,1156)?'☕ استراحة عيسى':car.position.y>2.2?'🌉 جسر تقاطع عيسى الشمالي':car.position.x>190?'🛣️ الطريق الشرقي':near2(car.position.x,car.position.z,SHOWROOM.x,SHOWROOM.z,900)?'🚙 معرض عيسى للسيارات الجديدة':near2(car.position.x,car.position.z,BANK.x,BANK.z,900)?'🏦 بنك عيسى':near2(car.position.x,car.position.z,MARKET.x,MARKET.z,900)?'🤝 سوق عيسى للمستعمل':car.position.x>158?'الطريق السريع 🛣':Math.abs(car.position.x+55)<7&&car.position.z<-4?'الطريق الوعر 🕳️':near2(car.position.x,car.position.z,HARBOR.x,HARBOR.z,1156)?'⚓ ميناء ومنارة عيسى':car.position.z<-225?'شاطئ البحر 🏖':car.position.x<-58&&car.position.z>0?'المطار ✈️':Math.abs(car.position.x)<13?'وسط المدينة':near2(car.position.x,car.position.z,MALL.x,MALL.z,1156)?'🛍️ مول عيسى':near2(car.position.x,car.position.z,PARK.x,PARK.z,1600)?'🌳 حديقة وبحيرة عيسى':car.position.z<-160?'طريق البحر':near2(car.position.x,car.position.z,118,195,2116)?'الطرق الوعرة ⛰️':near2(car.position.x,car.position.z,SCHOOL.x,SCHOOL.z,1600)?'🎓 مدرسة سواقة عيسى':near2(car.position.x,car.position.z,FEST.x,FEST.z,729)?'🎉 ساحة المهرجان':car.position.x>60?'الحلبة':'المدينة';const _ze=$('zone');if(_ze.textContent!==_z)_ze.textContent=_z} // step 372: zone DOM only on change; step 392: zone recomputed 4x/sec not per frame
@@ -22505,9 +22814,9 @@ function animate(){requestAnimationFrame(animate);
   setAb(cc.electric?'⚡ اشحن السيارة الكهربا فل':'⚡ محطة شحن كهربا',cc.electric?'charge':'chargeHint')}
  else setAb(null);
  // places signs face camera, rings pulse
- places.forEach((p,i)=>{p.sign.lookAt(camera.position.x,4.6,camera.position.z);
-   const s=1+Math.sin(t*3+i)*.07;p.ring.scale.set(s,s,1)});
- if(marker.visible)marker.rotation.y+=dt*1.4;
+ places.forEach((p,i)=>{if(p.sign)p.sign.lookAt(camera.position.x,4.6,camera.position.z);
+   const s=1+Math.sin(t*3+i)*.07;if(p.ring)p.ring.scale.set(s,s,1)}); // step 408 guard: markers build after first frame on iOS
+ if(marker&&marker.visible)marker.rotation.y+=dt*1.4;
  // audio engine
  const rpm=gearAudioTick(dt,speedKmh,gasIn,cc);
  if(AC&&engGain){
@@ -22680,8 +22989,8 @@ function drawMinimap(){const cv=$('minimap'),g=cv.getContext('2d'),W=cv.width,H=
  if(S.mission){g.fillStyle='#22ff66';g.beginPath();g.arc(px(S.mission.target[0]),pz(S.mission.target[1]),8+Math.sin(performance.now()/180)*2.5,0,7);g.fill()}
  if(companion&&!S.passenger){g.font='15px Arial';g.fillText('🧑',px(companion.position.x)-8,pz(companion.position.z)+5)}
  net.players.forEach(rp=>{g.fillStyle='#22c55e';g.beginPath();g.arc(px(rp.g.position.x),pz(rp.g.position.z),5,0,7);g.fill();g.fillStyle='#fff';g.font='bold 10px Arial';g.fillText(rp.name,px(rp.g.position.x)-14,pz(rp.g.position.z)-9)});
- g.fillStyle='#3b82f6';g.beginPath();g.arc(px(police.position.x),pz(police.position.z),6,0,7);g.fill();
- g.fillStyle='#fff';g.font='bold 10px Arial';g.fillText('شرطة',px(police.position.x)-11,pz(police.position.z)-9);
+ if(police){g.fillStyle='#3b82f6';g.beginPath();g.arc(px(police.position.x),pz(police.position.z),6,0,7);g.fill();
+ g.fillStyle='#fff';g.font='bold 10px Arial';g.fillText('شرطة',px(police.position.x)-11,pz(police.position.z)-9)}
  if(policeSuv&&policeSuv.visible){g.fillStyle='#1d4ed8';g.beginPath();g.arc(px(policeSuv.position.x),pz(policeSuv.position.z),5.5,0,7);g.fill()}
  if(policeHeli&&policeHeli.visible){g.font='16px Arial';g.fillText('🚁',px(policeHeli.position.x)-9,pz(policeHeli.position.z)+6)}
  if(spikeStrip&&spikeStrip.visible){g.font='15px Arial';g.fillText('⚠️',px(spikeStrip.position.x)-8,pz(spikeStrip.position.z)+5)}

@@ -213,7 +213,7 @@ check(!index.includes("Math.hypot(car.position.x-ZOO.x"), "no unconditional zone
 check(index.includes("step 371: squared pre-check")&&index.includes("step 371: DOM only on change"), "parking sensor light scan+HUD (step 371)");
 check(!index.includes("if(o.g.visible)sensorD=Math.min"), "no unconditional sensor sqrt (step 371)");
 
-check(index.includes("step 397: deferred world builds")&&index.includes("_runPendingBuilds(); // step 397")&&(index.match(/_deferBuild\(build/g)||[]).length===72, "72 area builders deferred until scene exists, chunked after first frame (step 397)");
+check(index.includes("step 397: deferred world builds")&&index.includes("requestAnimationFrame(_runPendingBuilds)")&&(index.match(/_deferBuild\(build/g)||[]).length===158, "158 area builder entries deferred until scene exists, chunked after first frame (step 397)");
 check(!/(?<![\w.])buildTreasure\(\);/.test(index)&&!/(?<![\w.])buildMacedonia\(\);/.test(index), "no top-level builder call before scene exists (step 397)");
 
 check(index.includes('id="greeceBtn"')&&index.includes('id="greeceStats"'), "greece challenge button+stats exist for buildUI wiring (step 398)");
@@ -233,9 +233,168 @@ check(index.indexOf("step 401:")>-1&&index.indexOf("step 401:")<index.indexOf('<
 
 check(index.includes("step 402: one decode at a time")&&index.includes("window._texBootUntil=performance.now()+20000"), "opening texture decode pacing on iOS, no trim (step 402)");
 
-check(index.includes("_pendingBuilds.push(buildCinema,buildZoo)")&&!index.includes("buildCinema();buildZoo();buildUI()"), "cinema zoo deferred opening, not sync in init (step 403)");
+check(index.includes("_pendingBuilds.push(buildCinema,buildZooGrounds,...ZOO_ENCS.map")&&!index.includes("buildCinema();buildZoo();buildUI()"), "cinema zoo deferred opening, not sync in init (step 403)");
 
 check(index.includes("setTimeout(loadAudioAssets,8000)")&&!index.includes("radioGain.connect(AC.destination);loadAudioAssets()"), "ios audio decode deferred opening, not in initAudio (step 404)");
+
+check(index.includes("_pendingBuilds.push(_mkHwy)")&&index.includes("_pendingBuilds.push(_mkCity)")&&index.includes("if(IS_IOS)applyDensity()"), "ios traffic cars deferred opening, density re-applied per car (step 405)");
+
+check(index.includes("_pendingBuilds.push(_buildMall)")&&index.includes("_pendingBuilds.push(_buildPark)")&&index.includes("_pendingBuilds.push(_buildSchoolCore,_buildSchoolConesCars,_buildSchoolInstructor)"), "ios mall park school deferred opening, progressive after first frame (step 406)");
+
+check(index.includes("_pendingBuilds.push(_buildBackdropCore,_buildBeach,_buildAirport)"), "ios backdrop airport deferred opening, progressive after first frame (step 407)");
+
+check(index.includes("_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands,_buildStadiumLightsBall,_buildMarkers,_buildFestivalCore,_buildFestivalLightsBalloons,_buildFestivalStageWheel)"), "ios stadium festival deferred opening, progressive after first frame (step 408)");
+
+check(index.includes("_pendingBuilds.push(_buildHighwayCore,_buildRoughRoad,_buildNorthBridge)")&&index.includes("_pendingBuilds.push(_buildMarket,_buildBank,_buildShowroom)")&&index.includes("_pendingBuilds.push(_buildRestCore,_buildRestTerraceFuel,_buildRestTrucksBridge,_buildRadarsStation,_buildHarborCore,_buildHarborLighthouse,_buildHarborBoatsMarket)"), "ios highway east districts deferred opening, progressive after first frame (step 409)");
+
+check(index.includes("_pendingBuilds.push(_buildAnimals,_buildOffroadCore,_buildOffroadCourse)"), "ios animals offroad deferred opening, progressive after first frame (step 410)");
+
+check(index.includes("_pendingBuilds.push(_buildPoliceHeli,_buildSpikeSuv,_buildCheckpoint)"), "ios police extras deferred opening, progressive after first frame (step 411)");
+
+check(index.includes("_pendingBuilds.push(_buildPedsBirds)"), "ios peds birds deferred opening, progressive after first frame (step 412)");
+
+check(index.includes("step 424: one tree row per queue entry")&&index.includes("_treeBand(60,132)")&&index.includes("step 424: one pole per queue entry")&&index.includes("_poleBand(60,144)"), "ios far trees poles deferred opening, near spawn synchronous (step 413)");
+
+check(index.includes("z>=85&&z<=105")&&index.includes("(IS_IOS?[16,17]")&&index.includes("step 424: one house per queue entry"), "ios far shops houses deferred opening, near spawn synchronous (step 414)");
+
+check(index.includes("_pendingBuilds.push(_buildServices)"), "ios city services deferred opening (step 415)");
+
+check(index.includes("_pendingBuilds.push(_buildCrossPuddles)"), "ios far road markings deferred opening (step 416)");
+
+check(index.includes("_pendingBuilds.push(_buildPolice)"), "ios main police car deferred opening (step 417)");
+
+check(index.includes("_pendingBuilds.push(_buildMosque)"), "ios mosque deferred opening (step 418)");
+check(index.includes("_pendingBuilds.push(()=>_bump(-70))"), "ios far speed bump deferred opening (step 418)");
+
+check(index.includes("_pendingBuilds.push(_buildChurch)"), "ios church deferred opening (step 419)");
+check(index.includes("_pendingBuilds.push(_buildTrafficLight)"), "ios traffic light deferred opening (step 419)");
+
+check(index.includes("step 420: outer near-spawn shop rows"), "ios outer shops deferred opening (step 420)");
+check(index.includes("step 420: outer near-spawn houses"), "ios outer houses deferred opening (step 420)");
+
+check(index.includes("step 421: MAT.forest has no readers"), "ios far material maps deferred opening (step 421)");
+check(index.includes("step 421: far-area material maps upgrade"), "ios far material upgrade chunk (step 421)");
+
+check(index.includes("step 422: iOS closest trees/lights synchronous"), "ios closest tree pole bands opening (step 422)");
+check(index.includes("step 422: iOS closest poles synchronous"), "ios closest poles opening (step 422)");
+
+check(index.includes("step 423: iOS first frame paints before progressive area builds"), "ios first frame before pending builds opening (step 423)");
+
+check(index.includes("step 424: one house per queue entry")&&index.includes("step 424: one shop row per queue entry")&&index.includes("step 424: one pole per queue entry"), "ios grouped pending builds split opening (step 424)");
+
+check(index.includes("_pendingBuilds.push(_buildRestCore,_buildRestTerraceFuel,_buildRestTrucksBridge,_buildRadarsStation,_buildHarborCore,_buildHarborLighthouse,_buildHarborBoatsMarket)")&&!index.includes("_buildRestHarbor"), "ios rest radars harbor split opening (step 425)");
+
+check(index.includes("_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands,_buildStadiumLightsBall,_buildMarkers,_buildFestivalCore,_buildFestivalLightsBalloons,_buildFestivalStageWheel)")&&!index.includes("_buildStadiumFest"), "ios stadium markers festival split opening (step 426)");
+
+check(index.includes("_pendingBuilds.push(_buildMarket,_buildBank,_buildShowroom)")&&!index.includes("_buildEastDistricts"), "ios market bank showroom split opening (step 427)");
+
+check(index.includes("_pendingBuilds.push(_buildHighwayCore,_buildRoughRoad,_buildNorthBridge)")&&!index.includes("_pendingBuilds.push(_buildHighway)"), "ios highway rough road north bridge split opening (step 428)");
+
+check(index.includes("_pendingBuilds.push(_buildRestCore,_buildRestTerraceFuel,_buildRestTrucksBridge,_buildRadarsStation,_buildHarborCore,_buildHarborLighthouse,_buildHarborBoatsMarket)"), "ios rest core terrace fuel trucks bridge split opening (step 429)");
+
+check(index.includes("_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands,_buildStadiumLightsBall,_buildMarkers,_buildFestivalCore,_buildFestivalLightsBalloons,_buildFestivalStageWheel)"), "ios festival core lights balloons stage wheel split opening (step 430)");
+
+check(index.includes("_pendingBuilds.push(_buildPoliceHeli,_buildSpikeSuv,_buildCheckpoint)"), "ios police heli spike suv checkpoint split opening (step 431)");
+
+check(index.includes("_pendingBuilds.push(_buildAnimals,_buildOffroadCore,_buildOffroadCourse)"), "ios animals offroad core course split opening (step 432)");
+
+check(index.includes("_pendingBuilds.push(_buildSchoolCore,_buildSchoolConesCars,_buildSchoolInstructor)"), "ios school core cones instructor split opening (step 433)");
+
+check(index.includes("_pendingBuilds.push(_buildRestCore,_buildRestTerraceFuel,_buildRestTrucksBridge,_buildRadarsStation,_buildHarborCore,_buildHarborLighthouse,_buildHarborBoatsMarket)"), "ios harbor core lighthouse boats market split opening (step 434)");
+
+check(index.includes("_pendingBuilds.push(_buildBackdropCore,_buildBeach,_buildAirport)"), "ios backdrop core beach airport split opening (step 435)");
+
+check(index.includes("_pendingBuilds.push(_buildStadiumPitch,_buildStadiumStands,_buildStadiumLightsBall,_buildMarkers"), "ios stadium pitch stands lights ball split opening (step 436)");
+
+check(index.includes("_pendingBuilds.push(buildCinema,buildZooGrounds,...ZOO_ENCS.map")&&index.includes("function buildZooEnclosure(kind,label,bg,i)"), "ios zoo grounds enclosure trees split opening (step 437)");
+
+check(index.includes("setTimeout(step,IS_IOS?50:0)"), "ios pending build breather opening (step 438)");
+
+check(index.includes("_deferBuild(buildSirkCore);_deferBuild(buildSirkActs);_deferBuild(buildSirkFair)")&&index.includes("function buildSirkCore(){")&&index.includes("function buildSirkActs(){")&&index.includes("function buildSirkFair(){")&&!index.includes("function buildSirk(){"), "circus split pending entries opening (step 439)");
+
+check(index.includes("_deferBuild(buildMontenegroCore);_deferBuild(buildMontenegroTowers);_deferBuild(buildMontenegroTown)")&&index.includes("function buildMontenegroCore(){")&&index.includes("function buildMontenegroTowers(){")&&index.includes("function buildMontenegroTown(){")&&!index.includes("function buildMontenegro(){"), "Montenegro split pending entries opening (step 440)");
+
+check(index.includes("_deferBuild(buildMacedoniaCore);_deferBuild(buildMacedoniaTowers);_deferBuild(buildMacedoniaTown)")&&index.includes("function buildMacedoniaCore(){")&&index.includes("function buildMacedoniaTowers(){")&&index.includes("function buildMacedoniaTown(){")&&!index.includes("function buildMacedonia(){"), "Macedonia split pending entries opening (step 441)");
+
+check(index.includes("_deferBuild(buildBulgariaCore);_deferBuild(buildBulgariaTowers);_deferBuild(buildBulgariaTown)")&&index.includes("function buildBulgariaCore(){")&&index.includes("function buildBulgariaTowers(){")&&index.includes("function buildBulgariaTown(){")&&!index.includes("function buildBulgaria(){"), "Bulgaria split pending entries opening (step 442)");
+
+check(index.includes("_deferBuild(buildCroatiaCore);_deferBuild(buildCroatiaTowers);_deferBuild(buildCroatiaTown)")&&index.includes("function buildCroatiaCore(){")&&index.includes("function buildCroatiaTowers(){")&&index.includes("function buildCroatiaTown(){")&&!index.includes("function buildCroatia(){"), "Croatia split pending entries opening (step 443)");
+
+check(index.includes("_deferBuild(buildBritainCore);_deferBuild(buildBritainTowers);_deferBuild(buildBritainTown)")&&index.includes("function buildBritainCore(){")&&index.includes("function buildBritainTowers(){")&&index.includes("function buildBritainTown(){")&&!index.includes("function buildBritain(){"), "Britain split pending entries opening (step 444)");
+
+check(index.includes("_deferBuild(buildRomaniaCore);_deferBuild(buildRomaniaTowers);_deferBuild(buildRomaniaTown)")&&index.includes("function buildRomaniaCore(){")&&index.includes("function buildRomaniaTowers(){")&&index.includes("function buildRomaniaTown(){")&&!index.includes("function buildRomania(){"), "Romania split pending entries opening (step 445)");
+
+check(index.includes("_deferBuild(buildHungaryCore);_deferBuild(buildHungaryTowers);_deferBuild(buildHungaryTown)")&&index.includes("function buildHungaryCore(){")&&index.includes("function buildHungaryTowers(){")&&index.includes("function buildHungaryTown(){")&&!index.includes("function buildHungary(){"), "Hungary split pending entries opening (step 446)");
+
+check(index.includes("_deferBuild(buildAlbaniaCore);_deferBuild(buildAlbaniaTowers);_deferBuild(buildAlbaniaTown)")&&index.includes("function buildAlbaniaCore(){")&&index.includes("function buildAlbaniaTowers(){")&&index.includes("function buildAlbaniaTown(){")&&!index.includes("function buildAlbania(){"), "Albania split pending entries opening (step 447)");
+
+check(index.includes("_deferBuild(buildSerbiaCore);_deferBuild(buildSerbiaTowers);_deferBuild(buildSerbiaTown)")&&index.includes("function buildSerbiaCore(){")&&index.includes("function buildSerbiaTowers(){")&&index.includes("function buildSerbiaTown(){")&&!index.includes("function buildSerbia(){"), "Serbia split pending entries opening (step 448)");
+
+check(index.includes("_deferBuild(buildSlovakCore);_deferBuild(buildSlovakTowers);_deferBuild(buildSlovakTown)")&&index.includes("function buildSlovakCore(){")&&index.includes("function buildSlovakTowers(){")&&index.includes("function buildSlovakTown(){")&&!index.includes("function buildSlovak(){"), "Slovak split pending entries opening (step 449)");
+
+check(index.includes("_deferBuild(buildBosniaCore);_deferBuild(buildBosniaTowers);_deferBuild(buildBosniaTown)")&&index.includes("function buildBosniaCore(){")&&index.includes("function buildBosniaTowers(){")&&index.includes("function buildBosniaTown(){")&&!index.includes("function buildBosnia(){"), "Bosnia split pending entries opening (step 450)");
+
+check(index.includes("_deferBuild(buildPolandCore);_deferBuild(buildPolandTowers);_deferBuild(buildPolandTown)")&&index.includes("function buildPolandCore(){")&&index.includes("function buildPolandTowers(){")&&index.includes("function buildPolandTown(){")&&!index.includes("function buildPoland(){"), "Poland split pending entries opening (step 451)");
+
+check(index.includes("_deferBuild(buildFunfairCore);_deferBuild(buildFunfairRides);_deferBuild(buildFunfairArena)")&&index.includes("function buildFunfairCore(){")&&index.includes("function buildFunfairRides(){")&&index.includes("function buildFunfairArena(){")&&!index.includes("function buildFunfair(){"), "Funfair split pending entries opening (step 452)");
+
+check(index.includes("_deferBuild(buildCzechCore);_deferBuild(buildCzechPlaza);_deferBuild(buildCzechStalls)")&&index.includes("function buildCzechCore(){")&&index.includes("function buildCzechPlaza(){")&&index.includes("function buildCzechStalls(){")&&!index.includes("function buildCzech(){"), "Czech split pending entries opening (step 453)");
+
+check(index.includes("_deferBuild(buildSpainCore);_deferBuild(buildSpainPalace);_deferBuild(buildSpainStalls)")&&index.includes("function buildSpainCore(){")&&index.includes("function buildSpainPalace(){")&&index.includes("function buildSpainStalls(){")&&!index.includes("function buildSpain(){"), "Spain split pending entries opening (step 454)");
+
+check(index.includes("_deferBuild(buildSpcityCore);_deferBuild(buildSpcityDomes);_deferBuild(buildSpcityRocks)")&&index.includes("function buildSpcityCore(){")&&index.includes("function buildSpcityDomes(){")&&index.includes("function buildSpcityRocks(){")&&!index.includes("function buildSpcity(){"), "Spcity split pending entries opening (step 455)");
+
+check(index.includes("_deferBuild(buildRobotCore);_deferBuild(buildRobotFactory);_deferBuild(buildRobotYard)")&&index.includes("function buildRobotCore(){")&&index.includes("function buildRobotFactory(){")&&index.includes("function buildRobotYard(){")&&!index.includes("function buildRobot(){"), "Robot split pending entries opening (step 456)");
+
+check(index.includes("_deferBuild(buildMusiqCore);_deferBuild(buildMusiqStage);_deferBuild(buildMusiqYard)")&&index.includes("function buildMusiqCore(){")&&index.includes("function buildMusiqStage(){")&&index.includes("function buildMusiqYard(){")&&!index.includes("function buildMusiq(){"), "Musiq split pending entries opening (step 457)");
+
+check(index.includes("_deferBuild(buildJalidCore);_deferBuild(buildJalidLake);_deferBuild(buildJalidYard)")&&index.includes("function buildJalidCore(){")&&index.includes("function buildJalidLake(){")&&index.includes("function buildJalidYard(){")&&!index.includes("function buildJalid(){"), "Jalid split pending entries opening (step 458)");
+
+check(index.includes("_deferBuild(buildOasisCore);_deferBuild(buildOasisPond);_deferBuild(buildOasisYard)")&&index.includes("function buildOasisCore(){")&&index.includes("function buildOasisPond(){")&&index.includes("function buildOasisYard(){")&&!index.includes("function buildOasis(){"), "Oasis split pending entries opening (step 459)");
+
+check(index.includes("_deferBuild(buildFinlandCore);_deferBuild(buildFinlandPlaza);_deferBuild(buildFinlandYard)")&&index.includes("function buildFinlandCore(){")&&index.includes("function buildFinlandPlaza(){")&&index.includes("function buildFinlandYard(){")&&!index.includes("function buildFinland(){"), "Finland split pending entries opening (step 460)");
+
+check(index.includes("_deferBuild(buildIcelandCore);_deferBuild(buildIcelandPlaza);_deferBuild(buildIcelandYard)")&&index.includes("function buildIcelandCore(){")&&index.includes("function buildIcelandPlaza(){")&&index.includes("function buildIcelandYard(){")&&!index.includes("function buildIceland(){"), "Iceland split pending entries opening (step 461)");
+
+check(index.includes("_deferBuild(buildDenmarkCore);_deferBuild(buildDenmarkPlaza);_deferBuild(buildDenmarkYard)")&&index.includes("function buildDenmarkCore(){")&&index.includes("function buildDenmarkPlaza(){")&&index.includes("function buildDenmarkYard(){")&&!index.includes("function buildDenmark(){"), "Denmark split pending entries opening (step 462)");
+
+check(index.includes("_deferBuild(buildIrelandCore);_deferBuild(buildIrelandPlaza);_deferBuild(buildIrelandYard)")&&index.includes("function buildIrelandCore(){")&&index.includes("function buildIrelandPlaza(){")&&index.includes("function buildIrelandYard(){")&&!index.includes("function buildIreland(){"), "Ireland split pending entries opening (step 463)");
+
+check(index.includes("_deferBuild(buildNorwayCore);_deferBuild(buildNorwayPlaza);_deferBuild(buildNorwayYard)")&&index.includes("function buildNorwayCore(){")&&index.includes("function buildNorwayPlaza(){")&&index.includes("function buildNorwayYard(){")&&!index.includes("function buildNorway(){"), "Norway split pending entries opening (step 464)");
+
+check(index.includes("_deferBuild(buildSwedenCore);_deferBuild(buildSwedenPlaza);_deferBuild(buildSwedenYard)")&&index.includes("function buildSwedenCore(){")&&index.includes("function buildSwedenPlaza(){")&&index.includes("function buildSwedenYard(){")&&!index.includes("function buildSweden(){"), "Sweden split pending entries opening (step 465)");
+
+check(index.includes("_deferBuild(buildCowboyCore);_deferBuild(buildCowboyMid);_deferBuild(buildCowboyYard)")&&index.includes("function buildCowboyCore(){")&&index.includes("function buildCowboyMid(){")&&index.includes("function buildCowboyYard(){")&&!index.includes("function buildCowboy(){"), "Cowboy split pending entries opening (step 466)");
+
+check(index.includes("_deferBuild(buildChinaCore);_deferBuild(buildChinaMid);_deferBuild(buildChinaYard)")&&index.includes("function buildChinaCore(){")&&index.includes("function buildChinaMid(){")&&index.includes("function buildChinaYard(){")&&!index.includes("function buildChina(){"), "China split pending entries opening (step 467)");
+
+check(index.includes("_deferBuild(buildFallsCore);_deferBuild(buildFallsMid);_deferBuild(buildFallsYard)")&&index.includes("function buildFallsCore(){")&&index.includes("function buildFallsMid(){")&&index.includes("function buildFallsYard(){")&&!index.includes("function buildFalls(){"), "Falls split pending entries opening (step 468)");
+
+check(index.includes("_deferBuild(buildOlymCore);_deferBuild(buildOlymMid);_deferBuild(buildOlymYard)")&&index.includes("function buildOlymCore(){")&&index.includes("function buildOlymMid(){")&&index.includes("function buildOlymYard(){")&&!index.includes("function buildOlym(){"), "Olym split pending entries opening (step 469)");
+
+check(index.includes("_deferBuild(buildIndiaCore);_deferBuild(buildIndiaMid);_deferBuild(buildIndiaYard)")&&index.includes("function buildIndiaCore(){")&&index.includes("function buildIndiaMid(){")&&index.includes("function buildIndiaYard(){")&&!index.includes("function buildIndia(){"), "India split pending entries opening (step 470)");
+
+check(index.includes("_deferBuild(buildMagicCore);_deferBuild(buildMagicMid);_deferBuild(buildMagicYard)")&&index.includes("function buildMagicCore(){")&&index.includes("function buildMagicMid(){")&&index.includes("function buildMagicYard(){")&&!index.includes("function buildMagic(){"), "Magic split pending entries opening (step 471)");
+
+check(index.includes("_deferBuild(buildItalyCore);_deferBuild(buildItalyMid);_deferBuild(buildItalyYard)")&&index.includes("function buildItalyCore(){")&&index.includes("function buildItalyMid(){")&&index.includes("function buildItalyYard(){")&&!index.includes("function buildItaly(){"), "Italy split pending entries opening (step 472)");
+
+check(index.includes("_deferBuild(buildQalaaCore);_deferBuild(buildQalaaMid);_deferBuild(buildQalaaYard)")&&index.includes("function buildQalaaCore(){")&&index.includes("function buildQalaaMid(){")&&index.includes("function buildQalaaYard(){")&&!index.includes("function buildQalaa(){"), "Qalaa split pending entries opening (step 473)");
+
+check(index.includes("_deferBuild(buildOrbitaCore);_deferBuild(buildOrbitaMid);_deferBuild(buildOrbitaYard)")&&index.includes("function buildOrbitaCore(){")&&index.includes("function buildOrbitaMid(){")&&index.includes("function buildOrbitaYard(){")&&!index.includes("function buildOrbita(){"), "Orbita split pending entries opening (step 474)");
+
+check(index.includes("_deferBuild(buildPirateCore);_deferBuild(buildPirateMid);_deferBuild(buildPirateYard)")&&index.includes("function buildPirateCore(){")&&index.includes("function buildPirateMid(){")&&index.includes("function buildPirateYard(){")&&!index.includes("function buildPirate(){"), "Pirate split pending entries opening (step 475)");
+
+check(index.includes("_deferBuild(buildWheatFarmCore);_deferBuild(buildWheatFarmMid);_deferBuild(buildWheatFarmYard)")&&index.includes("function buildWheatFarmCore(){")&&index.includes("function buildWheatFarmMid(){")&&index.includes("function buildWheatFarmYard(){")&&!index.includes("function buildWheatFarm(){"), "WheatFarm split pending entries opening (step 476)");
+
+check(index.includes("_deferBuild(buildYabanCore);_deferBuild(buildYabanMid);_deferBuild(buildYabanYard)")&&index.includes("function buildYabanCore(){")&&index.includes("function buildYabanMid(){")&&index.includes("function buildYabanYard(){")&&!index.includes("function buildYaban(){"), "Yaban split pending entries opening (step 477)");
+
+check(index.includes("_deferBuild(buildPharaCore);_deferBuild(buildPharaMid);_deferBuild(buildPharaYard)")&&index.includes("function buildPharaCore(){")&&index.includes("function buildPharaMid(){")&&index.includes("function buildPharaYard(){")&&!index.includes("function buildPhara(){"), "Phara split pending entries opening (step 478)");
+
+check(index.includes("_deferBuild(buildPortugalCore);_deferBuild(buildPortugalMid);_deferBuild(buildPortugalYard)")&&index.includes("function buildPortugalCore(){")&&index.includes("function buildPortugalMid(){")&&index.includes("function buildPortugalYard(){")&&!index.includes("function buildPortugal(){"), "Portugal split pending entries opening (step 479)");
+
+check(index.includes("_deferBuild(buildSkiCore);_deferBuild(buildSkiMid);_deferBuild(buildSkiYard)")&&index.includes("function buildSkiCore(){")&&index.includes("function buildSkiMid(){")&&index.includes("function buildSkiYard(){")&&!index.includes("function buildSki(){"), "Ski split pending entries opening (step 480)");
+
+check(index.includes("_deferBuild(buildBelgiumCore);_deferBuild(buildBelgiumMid);_deferBuild(buildBelgiumYard)")&&index.includes("function buildBelgiumCore(){")&&index.includes("function buildBelgiumMid(){")&&index.includes("function buildBelgiumYard(){")&&!index.includes("function buildBelgium(){"), "Belgium split pending entries opening (step 481)");
 
 // --- declined / forbidden content stays out ---
 for (const bad of ["BMW", "Mercedes", "ambulance", "underglow", "قطار"])

@@ -18,5 +18,5 @@ document.getElementById('play').onclick=function(){this.style.display='none';
  w.style.display='block';t.style.display='block';var p=0;
  var iv=setInterval(function(){p=Math.min(p+2,92);b.style.width=p+'%';t.textContent='جاري التحميل '+p+'%'},120);
  function go(){clearInterval(iv);b.style.width='100%';t.textContent='جاري التحميل 100%';setTimeout(function(){location.href='game.html'},250)}
- try{fetch('game.html').then(function(r){return r.text()}).then(go).catch(go)}catch(e){go()}};
+ var done=false,go2=function(){if(!done){done=true;go()}};setTimeout(go2,5000);try{fetch('game.html').then(function(r){return r.text()}).then(go2).catch(go2)}catch(e){go2()}};
 </script></div></body></html>
