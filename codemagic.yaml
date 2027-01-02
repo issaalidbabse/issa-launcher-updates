@@ -18,7 +18,9 @@ workflows:
           python3 packaging/generate-audio.py
           python3 packaging/generate-icons.py
       - name: IPA preflight gate (fail fast on known blockers)
-        script: node packaging/preflight.js
+        script: |
+          node packaging/decode-models.js
+          node packaging/preflight.js
       - name: Install dependencies + sync web bundle
         script: |
           set -e
@@ -55,6 +57,11 @@ workflows:
           python3 -m pip install --quiet numpy scipy pillow
           python3 packaging/generate-audio.py
           python3 packaging/generate-icons.py
+      - name: IPA preflight gate, split mode (fail fast on known blockers)
+        script: |
+          set -e
+          node packaging/decode-models.js
+          PREFLIGHT_SPLIT=1 node packaging/preflight.js .
       - name: Assemble split www (code+audio+manifest, no textures) + stage into native shell
         script: |
           set -e

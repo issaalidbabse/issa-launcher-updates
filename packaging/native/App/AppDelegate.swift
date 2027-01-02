@@ -284,9 +284,21 @@ final class AssetDownloader {
                (attrs[.size] as? NSNumber)?.int64Value != remote.size {
                 try? fm.removeItem(at: tmp); return
             }
-            if let expected = remote.md5, let data = try? Data(contentsOf: tmp) {
-                let digest = Insecure.MD5.hash(data: data)
-                let hex = digest.map { String(format: "%02x", $0) }.joined()
+            if let expected = remote.md5 {
+                // Stream the hash in 1 MB chunks: loading a whole 4K/HDR
+                // texture into memory (x4 concurrent downloads) could get
+                // first launch killed for memory during the download bar.
+                guard let fh = try? FileHandle(forReadingFrom: tmp) else {
+                    try? fm.removeItem(at: tmp); return
+                }
+                var hasher = Insecure.MD5()
+                while true {
+                    let chunk = fh.readData(ofLength: 1_048_576)
+                    if chunk.isEmpty { break }
+                    hasher.update(data: chunk)
+                }
+                try? fh.close()
+                let hex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
                 if hex != expected.lowercased() { try? fm.removeItem(at: tmp); return }
             }
             try? fm.removeItem(at: dest)
