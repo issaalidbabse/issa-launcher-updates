@@ -1,0 +1,22 @@
+{
+ "issa330.glb": {
+  "sha256": "b5be8e421d68117ce7e00609fca5873a52b12a30ba6f12c214fefcc67cef82f9",
+  "bytes": 10810872,
+  "parts": 3
+ },
+ "golf_gti.glb": {
+  "sha256": "be35fe111277aea95fd1348dd623e8125cf8bae510d064af264cd97bd1848707",
+  "bytes": 8133168,
+  "parts": 3
+ },
+ "mango_tree.glb": {
+  "sha256": "27e92ea00ec7295688a721cb55d73411b3f3956801994a749419f85f555ef311",
+  "bytes": 6725788,
+  "parts": 2
+ },
+ "moon.glb": {
+  "sha256": "2abd481bd6bc0a2085782b5567fca2845a9649579b9622443eba6fa0e38cba6b",
+  "bytes": 614564,
+  "parts": 1
+ }
+}
